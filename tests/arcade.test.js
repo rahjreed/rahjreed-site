@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { games, featuredGame, isPlayable, tagline } from '../src/data/games.js';
 
-test('the catalog exposes only the approved live game and preserves local artwork and branding', () => {
-  assert.equal(games.length, 5);
-  assert.equal(new Set(games.map(game => game.slug)).size, 5);
-  assert.equal(games.filter(isPlayable).length, 1);
+test('the catalog exposes the approved live games and preserves local artwork and branding', () => {
+  assert.equal(games.length, 6);
+  assert.equal(new Set(games.map(game => game.slug)).size, 6);
+  assert.equal(games.filter(isPlayable).length, 2);
+  assert.equal(games.find(game => game.slug === 'coconut-escape').playUrl, '/coconut-escape/');
   assert.equal(featuredGame.slug, 'kingdom-race');
   assert.equal(featuredGame.players, '1 player');
   assert.equal(featuredGame.playUrl, 'https://lionsgate.callistadigital.com/');
