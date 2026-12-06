@@ -18,6 +18,17 @@ export const games = [
     destinationName: 'Lions Gate Sword Sharpener — Scripture Arcade',
   },
   {
+    slug: 'coconut-escape', title: 'Coconut Escape', shortTitle: 'Coconut Escape',
+    genre: 'Maze chase · Arcade action', status: 'playable', accent: 'mint', players: '1 player',
+    artwork: '/images/coconut-escape.svg',
+    artworkAlt: 'Coconut Escape tropical arcade cover with a coconut drink and sunset.',
+    description: 'Escape the bosses on a tropical island! Choose Kai or Maya, collect coconuts and bonus fruit, and use umbrella drinks to turn the tables on your pursuers.',
+    shortDescription: 'Collect coconuts, dodge the bosses and chase your high score in a tropical maze.',
+    features: ['Keyboard, swipe and touch-pad controls', 'Two playable travelers and four pursuing bosses', 'Bonus fruit, local high scores and installable offline play'],
+    playUrl: '/coconut-escape/',
+    destinationName: 'Coconut Escape',
+  },
+  {
     slug: 'scripture-invaders', title: 'Scripture Invaders', shortTitle: 'Scripture Invaders',
     genre: 'Scripture matching · Fixed shooter', status: 'coming-soon', accent: 'mint',
     artwork: '/images/scripture-invaders.svg',
