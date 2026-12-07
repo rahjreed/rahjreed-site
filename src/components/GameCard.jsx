@@ -12,7 +12,8 @@ export default function GameCard({ game, index = 0, headingLevel = 3 }) {
   return <article className={'game-card accent-' + game.accent}>
     <Link to={'/games/' + game.slug} className="game-cover-link" aria-label={'View ' + game.title}>
       <div className="cartridge-top"><span>R2G2 ORIGINAL</span><span>{String(index + 1).padStart(2, '0')}</span></div>
-      <div className={game.artworkPresentation === 'official' ? 'game-cover official-artwork' : 'game-cover'}><GameArtwork game={game} sizes="(max-width: 500px) calc(100vw - 42px), (max-width: 800px) 46vw, (max-width: 1300px) 30vw, 395px" /><StatusBadge game={game} /></div>
+      <div className={game.artworkPresentation === 'official' ? 'game-cover official-artwork' : 'game-cover'}><GameArtwork game={game} sizes="(max-width: 500px) calc(100vw - 42px), (max-width: 800px) 46vw, (max-width: 1300px) 30vw, 395px" /></div>
+      <StatusBadge game={game} />
     </Link>
     <div className="game-card-body">
       <div className="card-meta"><p className="eyebrow game-genre">{game.genre}</p>
