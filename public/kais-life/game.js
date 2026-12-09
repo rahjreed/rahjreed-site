@@ -14,12 +14,12 @@ const held=k=>keys.has(k)||[...pointers.values()].includes(k);
 function die(){if(--p.lives<=0){done='GAME OVER';return}Object.assign(p,{x:p.x>3100?3104:p.x>1856?1888:64,y:G,crouch:false,vx:0,vy:0,form:'normal',inv:2,turbo:0,on:true})}
 function hit(){if(p.inv||p.turbo)return false;if(p.form==='normal'){die();return true}p.form=p.form==='big'?'normal':'big';p.inv=2;return false}
 function tick(d){time+=d;p.inv=Math.max(0,p.inv-d);p.turbo=Math.max(0,p.turbo-d);p.cool-=d;const dir=Number(held('right'))-Number(held('left')),speed=p.turbo?300:held('run')?250:185;if(dir)p.face=dir;p.vx+=(dir*speed-p.vx)*Math.min(1,d*13);
-const jump=held('jump');const wantCrouch=held('down')&&p.on&&p.form!=='normal';if(wantCrouch)p.crouch=true;else if(p.crouch){const blocked=[...platforms.map(([x,y,w])=>({x,y,w,h:G-y})),...bricks.filter(b=>!b.broken).map(b=>({x:b.x,y:b.y,w:TILE,h:TILE}))].some(o=>p.x+16>o.x&&p.x-16<o.x+o.w&&p.y>o.y&&p.y-56<o.y+o.h);if(!blocked||p.form==='normal')p.crouch=false}if(p.crouch)p.vx*=Math.pow(.04,d);if(jump&&!jumpHeld&&p.on){p.vy=-jumpSpeed(held('run'));p.on=false}if(!jump&&jumpHeld&&p.vy<-155)p.vy=-155;jumpHeld=jump;
+const jump=held('jump');const wantCrouch=held('down')&&p.on&&p.form!=='normal';if(wantCrouch)p.crouch=true;else if(p.crouch){const blocked=[...bricks.filter(b=>!b.broken).map(b=>({x:b.x,y:b.y,w:TILE,h:TILE}))].some(o=>p.x+16>o.x&&p.x-16<o.x+o.w&&p.y>o.y&&p.y-56<o.y+o.h);if(!blocked||p.form==='normal')p.crouch=false}if(p.crouch)p.vx*=Math.pow(.04,d);if(jump&&!jumpHeld&&p.on){p.vy=-jumpSpeed(held('run'));p.on=false}if(!jump&&jumpHeld&&p.vy<-155)p.vy=-155;jumpHeld=jump;
 if(held('fire')&&p.form==='fire'&&p.cool<=0){shots.push({x:p.x+p.face*20,y:p.y-36,vx:p.face*340,vy:-80,life:2});p.cool=.3}
 const old=p.y,oldX=p.x;p.vy+=GRAVITY*d;if(p.form==='glide'&&jump&&p.vy>58)p.vy=58;p.x=Math.max(18,Math.min(END,p.x+p.vx*d));p.y+=p.vy*d;p.on=false;
 const hh=height(),hw=halfWidth();
 for(const b of bricks)b.bump=Math.max(0,b.bump-d);
-const solids=()=>[...platforms.map(([x,y,w])=>({x,y,w,h:G-y})),...bricks.filter(b=>!b.broken).map(b=>({x:b.x,y:b.y,w:TILE,h:TILE,b}))];
+const solids=()=>[...bricks.filter(b=>!b.broken).map(b=>({x:b.x,y:b.y,w:TILE,h:TILE,b}))];
 if(p.vy<0){const ceiling=solids().filter(o=>p.x+hw>o.x&&p.x-hw<o.x+o.w&&old-hh>=o.y+o.h-.1&&p.y-hh<=o.y+o.h).sort((a,b)=>b.y+b.h-a.y-a.h)[0];if(ceiling){p.y=ceiling.y+ceiling.h+hh;p.vy=0;const b=ceiling.b;if(b){if(p.form!=='normal'&&(b.type==='plain'||b.used)){b.broken=true;for(let i=0;i<4;i++)debris.push({x:b.x+8+(i%2)*16,y:b.y+7+Math.floor(i/2)*14,vx:i%2?75:-75,vy:-100-i*25,life:.7})}else reward(b)}}}
 for(const o of solids()){if(p.y>o.y+.1&&p.y-hh<o.y+o.h-.1){if(oldX+hw<=o.x+.1&&p.x+hw>o.x){p.x=o.x-hw;p.vx=0}else if(oldX-hw>=o.x+o.w-.1&&p.x-hw<o.x+o.w){p.x=o.x+o.w+hw;p.vx=0}}}
 for(const a of debris){a.life-=d;a.x+=a.vx*d;a.y+=a.vy*d;a.vy+=420*d}debris=debris.filter(a=>a.life>0);
