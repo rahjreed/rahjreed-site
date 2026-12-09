@@ -5,7 +5,7 @@ let p,coins,items,enemies,shots,bricks,pops,debris,cam=0,time=0,paused=false,don
 const height=()=>p.crouch?30:p.form==='normal'?38:54;
 const halfWidth=()=>p.form==='normal'?15:16;
 const scale=()=>height()/54;
-const jumpSpeed=running=>Math.sqrt(2*GRAVITY*(running?132:104))+GRAVITY/240;
+const jumpSpeed=running=>Math.sqrt(2*GRAVITY*(running?192:160))+GRAVITY/240;
 const snap=x=>Math.round(x/TILE)*TILE;
 const ground=x=>!pits.some(([a,b])=>x>a&&x<b);
 function reset(){p={x:64,y:G,crouch:false,vx:0,vy:0,face:1,form:'normal',lives:3,score:0,inv:0,turbo:0,cool:0,on:true};coins=Array.from({length:115},(_,i)=>({x:120+i*34,y:G-28})).filter(a=>ground(a.x));for(const [x,y,w] of platforms)for(let j=20;j<w;j+=30)coins.push({x:x+j,y:y-20});items=[[220,G-22,'pine'],[590,G-22,'dragon'],[960,173,'drink'],[1380,188,'acorn'],[2120,G-22,'dragon'],[2440,173,'pine'],[3180,188,'acorn']].map(([x,y,type])=>({x,y,type}));enemies=[460,670,1050,1510,2000,2310,2700,3300,3800].map((x,i)=>({x,base:x,y:G,dir:-1,type:i%3}));bricks=[[140,198,'coin'],[172,198,'pine'],[204,198,'coin'],[540,186,'coin'],[572,186,'dragon'],[604,186,'coin'],[1140,190,'coin'],[1172,190,'drink'],[1204,190,'coin'],[1550,185,'acorn'],[1582,185,'coin'],[2070,188,'pine'],[2102,188,'coin'],[2134,188,'dragon'],[2580,190,'coin'],[2612,190,'drink'],[2644,190,'coin'],[3400,188,'acorn'],[3432,188,'coin'],[3464,188,'pine']].map(([x,y,type])=>({x:snap(x),y:G-4*TILE,type,used:false,bump:0}));bricks.push(...[[236,198],[636,186],[1236,190],[1614,185],[2166,188],[2676,190],[3496,188]].map(([x,y])=>({x:snap(x),y:G-4*TILE,type:'plain',used:false,bump:0})));items=[];pops=[];debris=[];shots=[];cam=0;time=0;done='';paused=false;jumpHeld=false;keys.clear();pointers.clear();document.querySelector('#pause').textContent='Pause'}
