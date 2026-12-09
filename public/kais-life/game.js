@@ -7,7 +7,7 @@ const ground=x=>!pits.some(([a,b])=>x>a&&x<b);
 function reset(){p={x:60,y:G,vx:0,vy:0,face:1,form:'normal',lives:3,score:0,inv:0,turbo:0,cool:0,on:true};coins=Array.from({length:115},(_,i)=>({x:120+i*34,y:G-28})).filter(a=>ground(a.x));for(const [x,y,w] of platforms)for(let j=20;j<w;j+=30)coins.push({x:x+j,y:y-20});items=[[220,G-22,'pine'],[590,G-22,'dragon'],[960,173,'drink'],[1380,188,'acorn'],[2120,G-22,'dragon'],[2440,173,'pine'],[3180,188,'acorn']].map(([x,y,type])=>({x,y,type}));enemies=[460,670,1050,1510,2000,2310,2700,3300,3800].map((x,i)=>({x,base:x,y:G,dir:-1,type:i%3}));shots=[];cam=0;time=0;done='';paused=false;jumpHeld=false;keys.clear();pointers.clear();document.querySelector('#pause').textContent='Pause'}
 const held=k=>keys.has(k)||[...pointers.values()].includes(k);
 function die(){if(--p.lives<=0){done='GAME OVER';return}Object.assign(p,{x:p.x>3100?3100:p.x>1850?1850:60,y:G,vx:0,vy:0,form:'normal',inv:2,turbo:0,on:true})}
-function hit(){if(p.inv||p.turbo)return false;if(p.form==='normal'){die();return true}p.form='normal';p.inv=1.5;return false}
+function hit(){if(p.inv||p.turbo)return false;if(p.form==='normal'){die();return true}p.form=p.form==='big'?'normal':'big';p.inv=1.5;return false}
 function tick(d){time+=d;p.inv=Math.max(0,p.inv-d);p.turbo=Math.max(0,p.turbo-d);p.cool-=d;const dir=Number(held('right'))-Number(held('left')),speed=p.turbo?300:held('run')?250:185;if(dir)p.face=dir;p.vx+=(dir*speed-p.vx)*Math.min(1,d*13);
 const jump=held('jump');if(jump&&!jumpHeld&&p.on){p.vy=-410;p.on=false}if(!jump&&jumpHeld&&p.vy<-155)p.vy=-155;jumpHeld=jump;
 if(held('fire')&&p.form==='fire'&&p.cool<=0){shots.push({x:p.x+p.face*20,y:p.y-36,vx:p.face*340,vy:-80,life:2});p.cool=.3}
