@@ -159,16 +159,28 @@ html.in-game body{touch-action:none}
 .power-tools button[data-perk=teleport]{border-color:#a38bd4}
 .power-tools button[data-perk=fireball]{border-color:#d98f6b}
 .power-tools button[data-perk=freeze]{border-color:#7fcfde}
+.power-tools button[data-perk=cocoBomb]{border-color:#f5bd72}
+.power-tools button[data-perk=cocoBomb] canvas{width:28px;height:28px;image-rendering:pixelated;transform:translate(-2px,-1px)}
 .power-tools button:disabled{opacity:.45}
 .power-tools button[data-active="true"]{opacity:1;background:#2f6579;color:#d3f8ff}
 @media (pointer:coarse),(any-pointer:coarse),(max-width:720px){
   .in-game .control-deck{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0}
   .in-game .control-deck .pad-deck:not([hidden]){grid-column:2;grid-row:1;width:auto;min-width:0}
   .in-game .power-tools{grid-column:1;grid-row:1;justify-self:center;flex-direction:column;gap:4px;padding:0;min-width:0}
-  .in-game .power-tools button{height:clamp(28px,calc((var(--game-pad,132px) + 6px)/3),42px)}
+  .in-game .power-tools button{height:clamp(28px,calc((var(--game-pad,132px) + 4px)/4),42px)}
 }
 /* Desktop keyboard and gamepad users still have clickable power-up icons. */
 @media (pointer:fine) and (min-width:721px) and (hover:hover){
   .in-game:not(.portrait-turned) .control-deck{display:flex}
   .in-game:not(.portrait-turned) .control-deck .power-tools{flex-direction:row;padding:3px 0}
 }
+.start-actions{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:grid;gap:12px;max-width:95%;z-index:1}
+.start-actions .start{position:relative;left:auto;bottom:auto;transform:none}
+.start-actions .start:active{bottom:auto;transform:translateY(2px)}
+.download-app{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 12px;border:2px solid #89ead0;border-radius:6px;background:#12362f;color:#edfff8;font-size:15px;font-weight:800}
+.download-app:hover{background:#1d5044}
+.in-game .download-app{display:none}
+.install-dialog{width:min(90vw,420px);padding:22px;border:2px solid #89ead0;border-radius:10px;background:#182334;color:#f5f0e6}
+.install-dialog::backdrop{background:#080d18bb}
+.install-dialog h2{margin:0 0 12px;font-size:20px}
+.install-dialog button{padding:8px 16px;background:#12362f;border:1px solid #89ead0;border-radius:5px}

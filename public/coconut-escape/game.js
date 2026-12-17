@@ -1,10 +1,12 @@
 import {Game,HZ,achievementFor,readSaveSlot,writeSaveSlot,preserveSaveSlot,checkpointSlot,retryLevel,retrySupplies,attemptLabel} from './engine.js';
 import {createRenderer} from './render.js';
-import {palm,coconut,drink,fruit} from './sprites.js';
+import {palm,coconut,cocoBomb,drink,fruit} from './sprites.js';
 import {CHARACTER_SIZE,person} from './characters.js';
 import {ArcadeAudio} from './audio.js';
 
 const $=id=>document.getElementById(id);
+const bombIcon=document.querySelector('[data-perk="cocoBomb"] canvas');
+if(bombIcon)cocoBomb(bombIcon.getContext('2d'),8,8);
 const game=new Game(), audio=new ArcadeAudio(), canvas=$('maze'), render=createRenderer(canvas);
 const bestKey='r2g2-coconut-best-v1';
 let best=0, style='man', lastTime=null, debt=0, dirty=true;
@@ -177,9 +179,9 @@ function update() {
   for(const button of document.querySelectorAll('[data-perk]')){
     const kind=button.dataset.perk,count=game.supplies.inventory[kind],frozen=kind==='freeze'&&game.freezeTicks>0;
     setText(button.querySelector('strong'),frozen?Math.ceil(game.freezeTicks/HZ)+'s':String(count));
-    button.disabled=phase!=='play'||!count||frozen||(kind==='fireball'&&!!game.shot);
+    button.disabled=phase!=='play'||!count||frozen||(kind==='fireball'&&!!game.shot)||(kind==='cocoBomb'&&!game.bosses.some(boss=>boss.state==='active'));
     button.dataset.active=String(frozen);
-    button.setAttribute('aria-label',kind+' · '+count+' available'+(frozen?' · '+Math.ceil(game.freezeTicks/HZ)+' seconds active':''));
+    button.setAttribute('aria-label',(kind==='cocoBomb'?'Coco-Bomb':kind)+' · '+count+' available'+(frozen?' · '+Math.ceil(game.freezeTicks/HZ)+' seconds active':''));
   }
   if(!['play','ready'].includes(phase))resetPad();
   const banner={ready:'Ready!',paused:'Game paused',clear:achievementFor(game.level)&&[25,50,100,200,300,400,500,1000].includes(game.level)?'Milestone unlocked!':'Island cleared!',over:'Game over',death:game.lives?'Caught!':'Last life lost'}[phase];
@@ -194,9 +196,13 @@ function update() {
 }
 function resetClock(){lastTime=null;debt=0;dirty=true;}
 function pause() {game.pause();if(game.phase==='paused')saveNow();audio.stop();resetClock();update();}
+function wakeSound(){
+  if(audio.sound&&audio.ctx?.state!=='running')void audio.enable().then(()=>audio.sync(game));
+}
 function resume() {
-  if(stale)return;game.resume();resetClock();canvas.focus({preventScroll:true});update();
-  audio.enable().then(()=>audio.sync(game));
+  if(stale)return;
+  wakeSound();
+  game.resume();resetClock();canvas.focus({preventScroll:true});update();
 }
 function start(forceNew=false) {
   if(stale&&!['title','over'].includes(game.phase))return;
@@ -204,8 +210,9 @@ function start(forceNew=false) {
   const existing=activeSlot.slot.active;
   if(activeSlot.invalid&&!forceNew){saveError='Saved game is incompatible. Choose New attempt to replace it.';update();return;}
   if(existing&&!forceNew){
+    wakeSound();
     try{
-      game.mode=mode;game.restoreState(existing.state);style=existing.style;
+      game.mode=mode;game.restoreState(existing.state);audio.stopTitle();style=existing.style;
       document.querySelectorAll('[data-style]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.style===style)));
       headshot($('head'),{style});saveNow();resetClock();update();
       // Restored games deliberately reopen paused so no lives are lost while loading.
@@ -213,10 +220,11 @@ function start(forceNew=false) {
     }catch(error){saveError='Saved game is incompatible. Choose New attempt to replace it.';update();return;}
   }
   if((existing||activeSlot.invalid||game.phase==='paused')&&forceNew&&!window.confirm(mode==='classic'?'Replace this Classic attempt? Start at level 1 with one of each power-up. Your records are kept.':'Replace this mode’s active saved attempt? Unlocked levels, achievements and unused power-ups are kept.'))return;
-  audio.stop();game.mode=mode;
+  audio.stop();
+  wakeSound();
+  game.mode=mode;
   const level=retryLevel(mode,activeSlot.slot);
   game.start(level,retrySupplies(mode,activeSlot.slot));saveNow();resetClock();canvas.focus({preventScroll:true});update();
-  audio.enable();
 }
 function leaveSavedGame(){
   const saved=saveNow();
@@ -242,17 +250,36 @@ window.addEventListener('storage',e=>{
   game.pause();audio.stop();resetClock();update();
 });
 const sound=$('sound');
+const soundLabel=sound.querySelector('b');
+function needsMusicTap(){
+  return game.phase==='title'&&audio.sound&&audio.ctx?.state!=='running';
+}
+function updateSoundControl(){
+  const needsTap=needsMusicTap();
+  setText(soundLabel,needsTap?'Play music':audio.sound?'Sound on':'Sound off');
+  const pressed=needsTap?null:String(audio.sound);
+  if(sound.getAttribute('aria-pressed')!==pressed){
+    if(pressed===null)sound.removeAttribute('aria-pressed');
+    else sound.setAttribute('aria-pressed',pressed);
+  }
+}
 sound.onclick=()=>{
-  audio.sound=!audio.sound;
-  sound.setAttribute('aria-pressed',String(audio.sound));
-  setText(sound.querySelector('b'),audio.sound?'on':'off');
-  if(audio.sound) audio.enable().then(()=>audio.sync(game));
+  if(!needsMusicTap())audio.sound=!audio.sound;
+  if(audio.sound) wakeSound();
   else audio.stop();
+  updateSoundControl();
 };
+// A controller start or an interruption can leave audio waiting for a browser gesture.
+function recoverSoundOnInput(event){
+  if(event.isTrusted&&!sound.contains(event.target)&&['title','ready','play'].includes(game.phase))wakeSound();
+}
+document.addEventListener('pointerup',recoverSoundOnInput,true);
+document.addEventListener('click',recoverSoundOnInput,true);
+document.addEventListener('keydown',recoverSoundOnInput,true);
 const keys={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
-  const perk={'1':'teleport','2':'fireball','3':'freeze'}[e.key];
+  const perk={'1':'teleport','2':'fireball','3':'freeze','4':'cocoBomb'}[e.key];
   if(perk&&!e.repeat&&game.phase==='play'){e.preventDefault();activatePerk(perk);return;}
   const dir=keys[e.key.toLowerCase()];
   if(dir&&['play','ready'].includes(game.phase)){e.preventDefault();game.input(dir);}
@@ -307,6 +334,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 window.addEventListener('pagehide',pause);
 
 function frame(now) {
+  audio.syncTitle(game.phase==='title'&&!document.hidden);
+  updateSoundControl();
   const active=!['title','over','paused'].includes(game.phase);
   if(lastTime!==null && active) debt+=Math.min(now-lastTime,250);
   lastTime=now;
@@ -320,6 +349,7 @@ function frame(now) {
   if(dirty){render(game,style,now);update();dirty=false;}
   requestAnimationFrame(frame);
 }
+wakeSound();
 requestAnimationFrame(frame);
 window.addEventListener('resize',syncViewport);
 window.visualViewport?.addEventListener('resize',syncViewport);
