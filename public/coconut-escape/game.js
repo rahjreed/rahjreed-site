@@ -1,10 +1,12 @@
 import {Game,HZ,achievementFor,readSaveSlot,writeSaveSlot,preserveSaveSlot,checkpointSlot,retryLevel,retrySupplies,attemptLabel} from './engine.js';
 import {createRenderer} from './render.js';
-import {palm,coconut,drink,fruit} from './sprites.js';
+import {palm,coconut,cocoBomb,drink,fruit} from './sprites.js';
 import {CHARACTER_SIZE,person} from './characters.js';
 import {ArcadeAudio} from './audio.js';
 
 const $=id=>document.getElementById(id);
+const bombIcon=document.querySelector('[data-perk="cocoBomb"] canvas');
+if(bombIcon)cocoBomb(bombIcon.getContext('2d'),8,8);
 const game=new Game(), audio=new ArcadeAudio(), canvas=$('maze'), render=createRenderer(canvas);
 const bestKey='r2g2-coconut-best-v1';
 let best=0, style='man', lastTime=null, debt=0, dirty=true;
