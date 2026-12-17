@@ -1,4 +1,4 @@
-import {Game,HZ} from './engine.js';
+import {Game,HZ,achievementFor,readSaveSlot,writeSaveSlot,preserveSaveSlot,checkpointSlot,retryLevel,retrySupplies,attemptLabel} from './engine.js';
 import {createRenderer} from './render.js';
 import {palm,coconut,drink,fruit} from './sprites.js';
 import {CHARACTER_SIZE,person} from './characters.js';
@@ -9,6 +9,50 @@ const game=new Game(), audio=new ArcadeAudio(), canvas=$('maze'), render=createR
 const bestKey='r2g2-coconut-best-v1';
 let best=0, style='man', lastTime=null, debt=0, dirty=true;
 try {best=Math.max(0,parseInt(localStorage.getItem(bestKey),10)||0);} catch {}
+const recordsKey=bestKey+'-records-v2';
+let records={level:0,cleared:0,lifeSeconds:0};
+try{const saved=JSON.parse(localStorage.getItem(recordsKey)||'null');if(saved)for(const k of Object.keys(records))if(Number.isSafeInteger(saved[k])&&saved[k]>=0)records[k]=saved[k];}catch{}
+const modeKey=bestKey+'-mode',savePrefix=bestKey+'-save-v1:';
+let mode='adventure',activeSlot=null,stale=false,saveError='',lastSaved=0;
+try{if(localStorage.getItem(modeKey)==='classic')mode='classic';}catch{}
+const slotKey=()=>savePrefix+mode;
+function readSlot(){
+  try{return readSaveSlot(localStorage,slotKey());}
+  catch{return {raw:null,slot:{version:1,unlocked:1,active:null},invalid:false,unavailable:true};}
+}
+function refreshSlot(){
+  activeSlot=readSlot();stale=false;
+  saveError=activeSlot.unavailable?'Device storage is unavailable. Progress cannot be saved.':activeSlot.invalid?'This saved game is incompatible. Start a new attempt to replace it.':'';
+}
+refreshSlot();
+function preserveProgress(){
+  if(!['title','over'].includes(game.phase)&&!saveNow())return false;
+  try{for(const m of ['adventure','classic'])preserveSaveSlot(localStorage,savePrefix+m);return true;}catch{return false;}
+}
+// A service-worker update must not reload an unsaved or unconfirmed game.
+window.addEventListener('coconut-before-update',event=>{
+  if(!preserveProgress())event.preventDefault();
+});
+try{for(const m of ['adventure','classic'])preserveSaveSlot(localStorage,savePrefix+m);}catch{}
+function setMode(next){
+  if(!['adventure','classic'].includes(next)||!['title','over'].includes(game.phase))return;
+  mode=next;try{localStorage.setItem(modeKey,mode);}catch{}
+  refreshSlot();update();dirty=true;
+}
+function saveNow(){
+  if(game.phase==='title'||!activeSlot||stale)return false;
+  lastSaved=performance.now();
+  const slot=checkpointSlot(game,mode,activeSlot.slot,style);
+  try{
+    activeSlot.raw=writeSaveSlot(localStorage,slotKey(),activeSlot.raw,slot);
+    activeSlot.slot=slot;activeSlot.invalid=false;lastSaved=performance.now();saveError='';return true;
+  }catch(error){
+    saveError=error.message==='This save changed in another tab'?'A newer save exists in another tab. Return to the menu to continue it.':'Could not save on this device. Check available storage.';
+    if(error.message==='This save changed in another tab'){stale=true;game.pause();audio.stop();resetClock();}
+    return false;
+  }
+}
+const timeLabel=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
 const pad=(n,len)=>String(n).padStart(len,'0');
 function headshot(canvas,options) {
@@ -40,42 +84,163 @@ for(let y=0;y<26;y++){
 }
 palm(logo,8,31,.88);logo.fillStyle='#65bca9';logo.fillRect(1,31,33,2);
 
+// Use the visual viewport, not the scrollable document, for the cabinet.
+// Installed PWAs request portrait. A rotated browser gets the same portrait
+// view turned with the physical phone, without a second game layout.
+const root=document.documentElement,shell=document.querySelector('.shell'),cabinet=document.querySelector('.cabinet');
+const touchPhone=matchMedia('(pointer: coarse)');
+let portraitTurn=0,fitPending=false;
+function localVector(dx,dy){
+  return portraitTurn===90?[dy,-dx]:portraitTurn===-90?[-dy,dx]:[dx,dy];
+}
+function portraitDirection(dx,dy){return padDirection(...localVector(dx,dy));}
+function fitDimensions(width,height,hasPad){
+  const w=Math.max(0,width),h=Math.max(0,height);
+  const padWidth=Math.max(0,Math.min(288,w*.86,w-92));
+  const reserve=hasPad?Math.min(132,h*.36,padWidth):0;
+  const board=Math.max(0,Math.floor(Math.min(w,h-reserve)));
+  const pad=hasPad?Math.max(0,Math.floor(Math.min(padWidth,h-board))):0;
+  return {board,pad};
+}
+function fitCabinet(){
+  fitPending=false;
+  if(!root.classList.contains('in-game'))return;
+  const css=getComputedStyle(cabinet),px=v=>parseFloat(v)||0;
+  const outerHeight=node=>{
+    if(getComputedStyle(node).display==='none')return 0;
+    const c=getComputedStyle(node);return node.offsetHeight+px(c.marginTop)+px(c.marginBottom);
+  };
+  const padDeck=$('padDeck'),padStyle=getComputedStyle(padDeck),hasPad=padStyle.display!=='none';
+  const fixed=[cabinet.querySelector('.metal'),cabinet.querySelector('.hud'),cabinet.querySelector('.deck'),$('saveNotice'),$('fruitNotice'),hasPad?null:$('powerTools')].filter(Boolean).reduce((sum,node)=>sum+outerHeight(node),0);
+  const padChrome=hasPad?px(padStyle.paddingTop)+px(padStyle.paddingBottom)+px(padStyle.borderTopWidth)+px(padStyle.borderBottomWidth)+px(padStyle.marginTop)+px(padStyle.marginBottom):0;
+  const width=cabinet.clientWidth-px(css.paddingLeft)-px(css.paddingRight);
+  const height=cabinet.clientHeight-px(css.paddingTop)-px(css.paddingBottom)-fixed-padChrome-2;
+  const {board,pad}=fitDimensions(width,height,hasPad);
+  for(const [name,value] of [['--game-board',board],['--game-pad',pad]]){
+    const next=value+'px';if(cabinet.style.getPropertyValue(name)!==next)cabinet.style.setProperty(name,next);
+  }
+}
+function scheduleFit(){if(!fitPending){fitPending=true;requestAnimationFrame(fitCabinet);}}
+function syncViewport(){
+  const v=window.visualViewport,w=v?.width||window.innerWidth,h=v?.height||window.innerHeight;
+  const angle=screen.orientation?.angle??window.orientation??90;
+  const turned=touchPhone.matches&&w>h&&Math.min(w,h)<=600;
+  const nextTurn=turned?(angle===270||angle===-90?90:-90):0;
+  if(nextTurn!==portraitTurn){portraitTurn=nextTurn;contact=null;resetPad();}
+  root.classList.toggle('portrait-turned',turned);
+  for(const [key,value] of Object.entries({'--portrait-w':(turned?h:w)+'px','--portrait-h':(turned?w:h)+'px','--view-center-x':((v?.offsetLeft||0)+w/2)+'px','--view-center-y':((v?.offsetTop||0)+h/2)+'px','--portrait-turn':portraitTurn+'deg'}))root.style.setProperty(key,value);
+  scheduleFit();
+}
+function lockGameViewport(active){
+  const was=root.classList.contains('in-game');
+  root.classList.toggle('in-game',active);
+  if(was!==active){
+    if(active)window.scrollTo(0,0);else {cabinet.style.removeProperty('--game-board');cabinet.style.removeProperty('--game-pad');}
+    syncViewport();
+  }
+}
+
 function update() {
-  setText($('score'),pad(game.score,6));
+  if(game.phase!=='title'){
+    const next={level:Math.max(records.level,game.level),cleared:Math.max(records.cleared,game.clearedLevel),lifeSeconds:Math.max(records.lifeSeconds,Math.floor(game.longestLifeTicks/HZ))};
+    if(Object.keys(next).some(k=>next[k]!==records[k])){records=next;try{localStorage.setItem(recordsKey,JSON.stringify(records));}catch{}}
+  }
+  setText($('recordLevel'),String(records.level));setText($('recordLife'),timeLabel(records.lifeSeconds));
+  setText($('recordRank'),achievementFor(records.cleared)||'Clear level 25 to earn your first title');
+  const menuSave=game.phase==='title'?activeSlot?.slot.active?.state:null;
+  const menuLevel=game.phase==='title'?(menuSave?.level??(mode==='adventure'?activeSlot?.slot.unlocked:1)??1):game.level;
+  setText($('score'),pad(menuSave?.score??(game.phase==='title'?0:game.score),6));
   if(game.score>best) {
     best=game.score;try{localStorage.setItem(bestKey,String(best));}catch{}
   }
-  setText($('best'),pad(best,6));setText($('level'),pad(game.level,2));setText($('lives'),String(game.lives));
-  setText($('islandName'),game.layout.name.toUpperCase());
+  setText($('best'),pad(best,6));setText($('level'),pad(menuLevel,2));setText($('lives'),String(menuSave?.lives??(game.phase==='title'?3:game.lives)));
+  setText($('islandName'),game.phase==='title'&&menuSave?'SAVED LEVEL '+pad(menuLevel,2):game.layout.name.toUpperCase()+(game.phase==='title'?'':' · LEVEL '+pad(game.level,2)));
   const phase=game.phase, title=phase==='title',over=phase==='over',paused=phase==='paused';
   document.documentElement.classList.toggle('playing',phase==='play'||phase==='ready');
+  lockGameViewport(!title&&!over);
+
   $('titles').hidden=!title&&!over;
   $('travelerSelect').hidden=!title&&!over;
+  $('modeSelect').hidden=!title&&!over;
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  const hasSave=!!activeSlot?.slot.active;
+  $('newAttempt').hidden=!(title||over)||(!hasSave&&!activeSlot?.invalid);
+  $('saveExit').hidden=!paused;
+  $('modeInfo').textContent=mode==='classic'?'Classic Arcade: three lives, then a fresh level 1 run with one of each power-up.':'Endless Adventure: continue at your last unlocked level, with three new lives when an attempt ends.';
+  $('saveInfo').textContent=saveError||(hasSave?'Saved on this device · Level '+activeSlot.slot.active.state.level+' · Score '+activeSlot.slot.active.state.score+' · Lives '+activeSlot.slot.active.state.lives:'This device only · '+(mode==='adventure'?'Continue at level '+activeSlot.slot.unlocked:'Restart at level 1'));
+  $('saveNotice').hidden=!saveError||title||over;
+  $('saveNotice').textContent=saveError;
+
+  $('controlDeck').hidden=title||over;
   $('padDeck').hidden=title||over;
+  $('powerTools').hidden=title||over;
+  for(const button of document.querySelectorAll('[data-perk]')){
+    const kind=button.dataset.perk,count=game.supplies.inventory[kind],frozen=kind==='freeze'&&game.freezeTicks>0;
+    setText(button.querySelector('strong'),frozen?Math.ceil(game.freezeTicks/HZ)+'s':String(count));
+    button.disabled=phase!=='play'||!count||frozen||(kind==='fireball'&&!!game.shot);
+    button.dataset.active=String(frozen);
+    button.setAttribute('aria-label',kind+' · '+count+' available'+(frozen?' · '+Math.ceil(game.freezeTicks/HZ)+' seconds active':''));
+  }
   if(!['play','ready'].includes(phase))resetPad();
-  const banner={ready:'Ready!',paused:'Game paused',clear:'Island cleared!',over:'Game over',death:game.lives?'Caught!':'Last life lost'}[phase];
+  const banner={ready:'Ready!',paused:'Game paused',clear:achievementFor(game.level)&&[25,50,100,200,300,400,500,1000].includes(game.level)?'Milestone unlocked!':'Island cleared!',over:'Game over',death:game.lives?'Caught!':'Last life lost'}[phase];
   $('banner').hidden=!banner;
   if(banner)setText($('banner'),banner);
   $('action').hidden=!title&&!over&&!paused;
-  setText($('action').querySelector('b'),paused?'Resume':over?'Play again':'Start game');
-  $('restart').hidden=!paused;
+  setText($('action').querySelector('b'),paused?'Resume':attemptLabel(mode,activeSlot.slot,over));
+  $('restart').hidden=!paused||stale;
   $('pause').disabled=title||over;setText($('pause'),paused?'Resume':'Pause');
-  const messages={title:'Ready to play',over:'Final score '+game.score,paused:'On a break',ready:matchMedia('(pointer:coarse)').matches?'Tap or swipe the pad':'Arrows or WASD to steer',clear:'Next: new island',death:'Caught by a boss'};
+  const messages={title:'Ready to play',over:'Final score '+game.score,paused:'On a break',ready:'Get ready',clear:'Next: new island',death:'Caught by a boss'};
   setText($('status'),messages[phase] || (game.power?'Drink power  '+(game.power/HZ).toFixed(1)+' s':game.fruit?'Fruit +'+game.fruit.points+' · '+game.items.size+' left':game.items.size+' left'));
 }
 function resetClock(){lastTime=null;debt=0;dirty=true;}
-function pause() {game.pause();audio.stop();resetClock();update();}
+function pause() {game.pause();if(game.phase==='paused')saveNow();audio.stop();resetClock();update();}
 function resume() {
-  game.resume();resetClock();canvas.focus({preventScroll:true});update();
+  if(stale)return;game.resume();resetClock();canvas.focus({preventScroll:true});update();
   audio.enable().then(()=>audio.sync(game));
 }
-function start() {
-  audio.stop();game.start();resetClock();canvas.focus({preventScroll:true});update();
+function start(forceNew=false) {
+  if(stale&&!['title','over'].includes(game.phase))return;
+  if(['title','over'].includes(game.phase))refreshSlot();
+  const existing=activeSlot.slot.active;
+  if(activeSlot.invalid&&!forceNew){saveError='Saved game is incompatible. Choose New attempt to replace it.';update();return;}
+  if(existing&&!forceNew){
+    try{
+      game.mode=mode;game.restoreState(existing.state);style=existing.style;
+      document.querySelectorAll('[data-style]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.style===style)));
+      headshot($('head'),{style});saveNow();resetClock();update();
+      // Restored games deliberately reopen paused so no lives are lost while loading.
+      canvas.focus({preventScroll:true});return;
+    }catch(error){saveError='Saved game is incompatible. Choose New attempt to replace it.';update();return;}
+  }
+  if((existing||activeSlot.invalid||game.phase==='paused')&&forceNew&&!window.confirm(mode==='classic'?'Replace this Classic attempt? Start at level 1 with one of each power-up. Your records are kept.':'Replace this mode’s active saved attempt? Unlocked levels, achievements and unused power-ups are kept.'))return;
+  audio.stop();game.mode=mode;
+  const level=retryLevel(mode,activeSlot.slot);
+  game.start(level,retrySupplies(mode,activeSlot.slot));saveNow();resetClock();canvas.focus({preventScroll:true});update();
   audio.enable();
 }
+function leaveSavedGame(){
+  const saved=saveNow();
+  if(!saved&&!window.confirm('This attempt could not be saved. Return to the menu anyway?'))return;
+  audio.stop();game.phase='title';refreshSlot();resetClock();update();
+}
+function activatePerk(kind){
+  if(!game.usePower(kind))return;
+  saveNow();canvas.focus({preventScroll:true});audio.effect(kind);dirty=true;update();
+}
+document.querySelectorAll('[data-perk]').forEach(b=>b.onclick=()=>activatePerk(b.dataset.perk));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('action').onclick=()=>game.phase==='paused'?resume():start();
-$('restart').onclick=start;
+$('restart').onclick=()=>start(true);
+$('newAttempt').onclick=()=>start(true);
+$('saveExit').onclick=leaveSavedGame;
 $('pause').onclick=()=>game.phase==='paused'?resume():pause();
+window.addEventListener('storage',e=>{
+  if(e.key!==null&&e.key!==slotKey())return;
+  if(['title','over'].includes(game.phase)){refreshSlot();update();return;}
+  if(readSlot().raw===activeSlot.raw)return;
+  stale=true;saveError='A newer save exists in another tab. Return to the menu to continue it.';
+  game.pause();audio.stop();resetClock();update();
+});
 const sound=$('sound');
 sound.onclick=()=>{
   audio.sound=!audio.sound;
@@ -87,6 +252,8 @@ sound.onclick=()=>{
 const keys={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const perk={'1':'teleport','2':'fireball','3':'freeze'}[e.key];
+  if(perk&&!e.repeat&&game.phase==='play'){e.preventDefault();activatePerk(perk);return;}
   const dir=keys[e.key.toLowerCase()];
   if(dir&&['play','ready'].includes(game.phase)){e.preventDefault();game.input(dir);}
   else if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a')&&!['title','over'].includes(game.phase)){
@@ -106,7 +273,7 @@ function sendPad(dir){
 controlPad.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||padContact||!['play','ready'].includes(game.phase))return;
   e.preventDefault();const r=controlPad.getBoundingClientRect();
-  const dir=e.target.closest('[data-direction]')?.dataset.direction||padDirection(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+  const dir=e.target.closest('[data-direction]')?.dataset.direction||portraitDirection(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
   padContact={id:e.pointerId,x:e.clientX,y:e.clientY,dir,swiped:false};controlPad.setPointerCapture(e.pointerId);
   // Immediate tap response; a subsequent swipe supersedes the queued direction.
   sendPad(dir);
@@ -115,7 +282,7 @@ function padSwipe(e){
   if(!padContact||e.pointerId!==padContact.id)return;
   const dx=e.clientX-padContact.x,dy=e.clientY-padContact.y;
   if(Math.max(Math.abs(dx),Math.abs(dy))<12)return;
-  padContact.swiped=true;padContact.x=e.clientX;padContact.y=e.clientY;sendPad(padDirection(dx,dy));
+  padContact.swiped=true;padContact.x=e.clientX;padContact.y=e.clientY;sendPad(portraitDirection(dx,dy));
 }
 controlPad.addEventListener('pointermove',padSwipe);
 controlPad.addEventListener('pointerup',e=>{if(padContact?.id===e.pointerId){padSwipe(e);padContact=null;}});
@@ -130,7 +297,7 @@ function swipe(e) {
   if(!contact||e.pointerId!==contact.id)return;
   const dx=e.clientX-contact.x,dy=e.clientY-contact.y;
   if(Math.max(Math.abs(dx),Math.abs(dy))<12)return;
-  game.input(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+  game.input(portraitDirection(dx,dy));
   contact=null;
 }
 surface.addEventListener('pointermove',swipe);
@@ -144,7 +311,8 @@ function frame(now) {
   if(lastTime!==null && active) debt+=Math.min(now-lastTime,250);
   lastTime=now;
   while(debt+1e-7>=1000/HZ){
-    debt-=1000/HZ;game.step();
+    debt-=1000/HZ;const previousPhase=game.phase;game.step();
+    if(previousPhase!==game.phase||game.events.includes('death')||game.events.includes('clear')||game.events.includes('perkSpawn')||game.events.includes('perkExpired')||game.events.includes('perkPickup')||game.events.includes('fireballHit')||now-lastSaved>=1000)saveNow();
     audio.sync(game);
     for(const event of game.events)audio.effect(event);
     dirty=true;
@@ -153,3 +321,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+window.addEventListener('resize',syncViewport);
+window.visualViewport?.addEventListener('resize',syncViewport);
+window.visualViewport?.addEventListener('scroll',syncViewport);
+screen.orientation?.addEventListener?.('change',syncViewport);
+touchPhone.addEventListener('change',syncViewport);
+if(typeof ResizeObserver!=='undefined'){
+  const fitObserver=new ResizeObserver(scheduleFit);
+  for(const node of [cabinet,cabinet.querySelector('.metal'),cabinet.querySelector('.hud'),cabinet.querySelector('.deck'),$('saveNotice'),$('fruitNotice'),$('powerTools')].filter(Boolean))fitObserver.observe(node);
+}
+syncViewport();
