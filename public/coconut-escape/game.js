@@ -1,3 +1,4 @@
+import {controllerInput} from './gamepad.js';
 import {Game,HZ,achievementFor,readSaveSlot,writeSaveSlot,preserveSaveSlot,checkpointSlot,retryLevel,retrySupplies,attemptLabel} from './engine.js';
 import {createRenderer} from './render.js';
 import {palm,coconut,cocoBomb,drink,fruit} from './sprites.js';
@@ -335,9 +336,34 @@ surface.addEventListener('lostpointercapture',()=>{contact=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 window.addEventListener('pagehide',pause);
 
+function controllerConfirm() {
+  if(game.phase==='paused')resume();
+  else if(game.phase==='title'||game.phase==='over')start();
+}
+const pollController=controllerInput({
+  steer(dir){
+    if(game.phase==='title'||game.phase==='over'){
+      if(dir==='left'||dir==='right'){
+        const style=dir==='left'?'man':'woman';
+        document.querySelector('[data-style="'+style+'"]').click();
+      }
+    }else game.input(dir);
+  },
+  face(button){
+    if(game.phase==='play')activatePerk(['teleport','fireball','freeze','cocoBomb'][button]);
+    else if(button===0)controllerConfirm();
+  },
+  menu(){
+    if(['title','over','paused'].includes(game.phase))controllerConfirm();
+    else pause();
+  },
+  disconnected:pause,
+  status:message=>setText($('controllerStatus'),message)
+});
 function frame(now) {
   audio.syncTitle(game.phase==='title'&&!document.hidden);
   updateSoundControl();
+  pollController();
   const active=!['title','over','paused'].includes(game.phase);
   if(lastTime!==null && active) debt+=Math.min(now-lastTime,250);
   lastTime=now;
