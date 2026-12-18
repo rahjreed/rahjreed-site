@@ -31,7 +31,8 @@
           <button type="button" data-mode="classic" aria-pressed="false"><span>Classic Arcade</span></button>
         </div>
         <p id="modeInfo" class="hint">Endless Adventure: continue at your last unlocked level.</p>
-        <p id="saveInfo" class="hint" role="status">Device-local saves. No account required.</p>
+        <p class="hint">Each mode keeps its own save on this device. Continue as Kai or Maya.</p>
+        <p id="saveInfo" class="hint" role="status">Checking this mode’s save…</p>
         <button type="button" id="newAttempt" class="save-button" hidden>New attempt</button>
       </section>
       <div class="layout">
@@ -44,7 +45,7 @@
             <div><small>Lives</small><span class="life"><canvas width="16" height="20" id="head" aria-hidden="true"></canvas><strong id="lives">3</strong></span></div>
           </div>
           <div class="screen" id="surface">
-            <canvas width="368" height="368" id="maze" tabindex="0" aria-label="Sunset Key maze. Use arrows, WASD, swipe or the arcade touch pad to turn."></canvas>
+            <canvas width="368" height="368" id="maze" tabindex="0" aria-label="Sunset Key maze. Use arrow keys, swipe or the arcade touch pad to turn."></canvas>
             <div class="titles" id="titles"><div class="island"><i></i> SUNSET KEY <i></i></div>
               <div class="logo" aria-label="Coconut Escape"><span>COCONUT</span><span>ESCAPE</span></div>
             </div>
@@ -55,14 +56,14 @@
             </div>
           </div>
           <div class="deck"><div class="readout"><span></span><output id="status">Ready to play</output></div>
-            <div class="deck-tools"><button id="restart" type="button" hidden>New attempt</button> <button id="saveExit" type="button" hidden>Save &amp; exit</button> <button id="pause" type="button" disabled>Pause</button></div></div>
+            <div class="deck-tools"><button id="swapTraveler" type="button" hidden>Switch to Maya</button> <button id="restart" type="button" hidden>New attempt</button> <button id="saveExit" type="button" hidden>Save &amp; exit</button> <button id="pause" type="button" disabled>Pause</button></div></div>
           <p id="saveNotice" class="save-notice" role="status" hidden></p>
           <div class="control-deck" id="controlDeck" hidden>
           <div class="power-tools" id="powerTools" hidden role="group" aria-label="Power-up inventory">
-            <button type="button" data-perk="teleport" title="Teleport (1)"><span aria-hidden="true">⚡</span><strong>1</strong></button>
-            <button type="button" data-perk="fireball" title="Fireball (2)"><span aria-hidden="true">🔥</span><strong>1</strong></button>
-            <button type="button" data-perk="freeze" title="Freeze (3)"><span aria-hidden="true">❄</span><strong>1</strong></button>
-            <button type="button" data-perk="cocoBomb" title="Coco-Bomb (4)"><canvas width="16" height="16" aria-hidden="true"></canvas><strong>1</strong></button>
+            <button type="button" data-perk="teleport" title="Teleport (A)" aria-keyshortcuts="A 1"><span aria-hidden="true">⚡</span><kbd aria-hidden="true">A</kbd><strong>1</strong></button>
+            <button type="button" data-perk="fireball" title="Black Hole Trap (S)" aria-keyshortcuts="S 2"><span aria-hidden="true">🌀</span><kbd aria-hidden="true">S</kbd><strong>1</strong></button>
+            <button type="button" data-perk="freeze" title="Freeze (D)" aria-keyshortcuts="D 3"><span aria-hidden="true">❄</span><kbd aria-hidden="true">D</kbd><strong>1</strong></button>
+            <button type="button" data-perk="cocoBomb" title="Coco-Bomb (F)" aria-keyshortcuts="F 4"><canvas width="16" height="16" aria-hidden="true"></canvas><kbd aria-hidden="true">F</kbd><strong>1</strong></button>
           </div>
           <div class="pad-deck" id="padDeck" hidden>
             <div class="pad-caption"><b>ARCADE PAD</b><span>Tap a slice or swipe</span></div>
@@ -85,15 +86,20 @@
             <p class="hint">Two bonus fruits appear as you clear coconuts. Collect them within 12 seconds for extra points; they are optional.</p>
             <p class="hint">Grab a drink to turn the tables. Catch bosses in a row for 200, 400, 800 and 1,600 points.</p>
           </section>
+          <section class="side-card"><h2>Controller</h2>
+            <p id="controllerStatus" role="status">Pair a controller in your device’s Bluetooth settings, then press a controller button here.</p>
+            <p class="hint">Steer with the D-pad or left stick. Press the bottom face button to start, or Start/Menu to pause and resume.</p>
+            <p class="hint">During play, A teleports, B drops a Black Hole Trap, X freezes, and Y uses a Coco-Bomb.</p>
+          </section>
           <section class="side-card roster"><h2>Meet the bosses</h2><ul>
-            <li><canvas data-boss="0"></canvas><div><b>Manager</b><small>Follows your trail</small></div></li>
-            <li><canvas data-boss="1"></canvas><div><b>Supervisor</b><small>Runs ahead</small></div></li>
-            <li><canvas data-boss="2"></canvas><div><b>Executive</b><small>Sets an ambush</small></div></li>
-            <li><canvas data-boss="3"></canvas><div><b>Director</b><small>Keeps a distance</small></div></li>
+            <li><canvas data-boss="0"></canvas><div><b>Frank Grumble</b><small>The Manager follows your trail</small></div></li>
+            <li><canvas data-boss="1"></canvas><div><b>Nina Cross</b><small>The Supervisor runs ahead</small></div></li>
+            <li><canvas data-boss="2"></canvas><div><b>Victoria Steele</b><small>The Executive sets an ambush</small></div></li>
+            <li><canvas data-boss="3"></canvas><div><b>Kent Sterling</b><small>The Director keeps a distance</small></div></li>
           </ul></section>
         </aside>
       </div>
-      <footer><span class="keyboard"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> Move <i>·</i> <kbd>Space</kbd> Pause</span><span class="swipe">Tap or swipe the arcade pad. Maze swipes also work.</span><span>High scores saved on this device.</span></footer>
+      <footer><span class="keyboard"><kbd>↑ ↓ ← →</kbd> Move <i>·</i> <kbd>A S D F</kbd> Power-ups <i>·</i> <kbd>Space</kbd> Pause</span><span class="swipe">Tap or swipe the arcade pad. Maze swipes also work.</span><span>High scores saved on this device.</span></footer>
     </main>
   </div>
   <dialog class="install-dialog" id="installDialog" aria-labelledby="installTitle">
