@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,HZ,targetFor,speedProfile} from '../public/coconut-escape/engine.js';
+import {Game,HZ,targetFor,speedProfile,TIME_BONUS_POINTS,TIME_BONUS_SECONDS} from '../public/coconut-escape/engine.js';
 import {LEVELS,COLS,MAZE,SPAWN,TUNNEL,BASE,ORDER,neighbor,tileOf,index} from '../public/coconut-escape/maze.js';
 
 const play=()=>{const g=new Game();g.start();for(let i=0;i<90;i++)g.step();return g;};
@@ -144,7 +144,7 @@ test('collisions, life restart, game over, level clear and pause',()=>{
   const startItems=g.items.size;
   g.items=new Map([[index(SPAWN),'.']]);g.step();assert.equal(g.phase,'clear');
   while(g.phase==='clear')g.step();assert.equal(g.level,2);assert.equal(g.layout,LEVELS[1]);assert.equal(g.items.size,g.layout.rows.join('').split('').filter(c=>c==='.'||c==='o').length);
-  assert.equal(g.score,10);assert.equal(g.lives,3);
+  assert.equal(g.score,10+TIME_BONUS_POINTS);assert.equal(g.lives,3);
 });
 
 test('all twenty mazes are distinct, connected, and keep the boss house and tunnel usable',()=>{
@@ -169,6 +169,56 @@ test('fruit milestones, points, timeout, optional pickup and level reset',()=>{
   assert.equal(g.fruit,null);assert.equal(g.fruitMilestones,2);
   g.level=2;g.loadLevel();assert.equal(g.fruitMilestones,0);g.coconuts=Math.ceil(g.totalCoconuts*.30);g.updateFruit();assert.equal(g.fruit.kind,'strawberry');assert.equal(g.fruit.points,300);
   g.level=3;g.loadLevel();g.coconuts=Math.ceil(g.totalCoconuts*.30);g.updateFruit();assert.equal(g.fruit.kind,'peach');assert.equal(g.fruit.points,500);
-  g.resetActors();g.updateFruit();assert.equal(g.fruit,null);assert.equal(g.fruitMilestones,1);
+  const fruit=g.fruit;g.resetActors();assert.equal(g.fruit,fruit);assert.equal(g.fruitMilestones,1);
 });
 
+test('last eligible tick awards the bonus once and starts a fresh clock on the next stage',()=>{
+  const g=new Game();
+  assert.equal(g.bonusSecondsLeft,120);
+  assert.equal(new Game({scoringVersion:2}).bonusSecondsLeft,75);
+  g.phase='play';
+  g.bonusTicksLeft=1;
+  g.items.clear();
+  g.step();
+  assert.equal(g.phase,'clear');
+  assert.equal(g.score,TIME_BONUS_POINTS);
+  for(let i=0;i<108;i++)g.step();
+  assert.equal(g.level,2);
+  assert.equal(g.score,TIME_BONUS_POINTS);
+  assert.equal(g.bonusSecondsLeft,TIME_BONUS_SECONDS);
+});
+
+test('a missed bonus keeps the game running and the stage still clears',()=>{
+  const g=new Game();
+  g.phase='play';
+  g.bonusTicksLeft=1;
+  g.step();
+  assert.equal(g.phase,'play');
+  assert.equal(g.bonusSecondsLeft,0);
+  g.items.clear();
+  const score=g.score;
+  g.step();
+  assert.equal(g.phase,'clear');
+  assert.equal(g.score,score);
+});
+
+test('clock survives pause, a lost life and save/continue, while legacy stages remain valid',()=>{
+  const g=new Game();
+  g.phase='play';
+  g.bonusTicksLeft=20*HZ;
+  g.resetActors();
+  assert.equal(g.bonusSecondsLeft,20);
+  const saved=g.snapshot();
+  const resumed=new Game();
+  resumed.restoreState(saved);
+  resumed.step();
+  assert.equal(resumed.bonusSecondsLeft,20);
+  delete saved.bonusTicksLeft;
+  resumed.restoreState(saved);
+  assert.equal(resumed.bonusSecondsLeft,0);
+  const oldReplay=new Game({scoringVersion:1});
+  oldReplay.phase='play';
+  oldReplay.items.clear();
+  oldReplay.step();
+  assert.equal(oldReplay.score,0);
+});
