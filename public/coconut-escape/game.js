@@ -129,16 +129,18 @@ function fitCabinet(){
     const layout=cabinet.parentElement;
     const sideWidth=px(css.getPropertyValue('--cabinet-side-width'));
     const controlsHeight=sideWidth?0:Math.max(outerHeight(cabinet.querySelector('.deck')),outerHeight($('controlDeck')));
-    const fixed=outerHeight(cabinet.querySelector('.hud'))+controlsHeight+
-      outerHeight($('saveNotice'));
-    const width=layout.clientWidth-px(css.paddingLeft)-px(css.paddingRight)-px(css.borderLeftWidth)-px(css.borderRightWidth)-sideWidth;
+    // In short landscape all HUD, controls and notices are in the side rail,
+    // so they never consume any of the maze's vertical space.
+    const fixed=sideWidth?0:outerHeight(cabinet.querySelector('.hud'))+controlsHeight+
+      outerHeight($('saveNotice'))+outerHeight($('fruitNotice'));
+    const width=layout.clientWidth-px(css.paddingLeft)-px(css.paddingRight)-px(css.borderLeftWidth)-px(css.borderRightWidth)-sideWidth-(sideWidth?px(css.columnGap):0);
     const height=layout.clientHeight-px(css.paddingTop)-px(css.paddingBottom)-px(css.borderTopWidth)-px(css.borderBottomWidth)-fixed-2;
     const board=Math.max(0,Math.floor(Math.min(width,height)));
     const next=board+'px';if(cabinet.style.getPropertyValue('--game-board')!==next)cabinet.style.setProperty('--game-board',next);
     return;
   }
   const padDeck=$('padDeck'),padStyle=getComputedStyle(padDeck),hasPad=padStyle.display!=='none';
-  const fixed=[cabinet.querySelector('.metal'),cabinet.querySelector('.hud'),cabinet.querySelector('.deck'),$('saveNotice'),hasPad?null:$('powerTools')].filter(Boolean).reduce((sum,node)=>sum+outerHeight(node),0);
+  const fixed=[cabinet.querySelector('.metal'),cabinet.querySelector('.hud'),cabinet.querySelector('.deck'),$('saveNotice'),$('fruitNotice'),hasPad?null:$('powerTools')].filter(Boolean).reduce((sum,node)=>sum+outerHeight(node),0);
   const padChrome=hasPad?px(padStyle.paddingTop)+px(padStyle.paddingBottom)+px(padStyle.borderTopWidth)+px(padStyle.borderBottomWidth)+px(padStyle.marginTop)+px(padStyle.marginBottom):0;
   const width=cabinet.clientWidth-px(css.paddingLeft)-px(css.paddingRight);
   const height=cabinet.clientHeight-px(css.paddingTop)-px(css.paddingBottom)-fixed-padChrome-2;
@@ -188,8 +190,9 @@ function update() {
     best=game.score;try{localStorage.setItem(bestKey,String(best));}catch{}
   }
   setText($('best'),pad(best,6));setText($('level'),pad(menuLevel,2));setText($('lives'),String(menuSave?.lives??(game.phase==='title'?3:game.lives)));
-  setText($('islandName'),game.phase==='title'&&menuSave?'SAVED LEVEL '+pad(menuLevel,2):game.layout.name.toUpperCase()+(game.phase==='title'?'':' · LEVEL '+pad(game.level,2)));
-  canvas.setAttribute('aria-label',game.layout.name+' maze. '+(touchLandscape?'Swipe to steer.':'Steer with a controller, keyboard, swipe or the arcade touch pad.'));
+  setText($('islandName'),game.phase==='title'&&menuSave?'SAVED LEVEL '+pad(menuLevel,2):game.destination.toUpperCase()+(game.phase==='title'?'':' · LEVEL '+pad(game.level,2)));
+  setText($('titleIslandName'),game.destination.toUpperCase());
+  canvas.setAttribute('aria-label',game.destination+' maze. '+(touchLandscape?'Swipe to steer.':'Steer with a controller, keyboard, swipe or the arcade touch pad.'));
   const phase=game.phase, title=phase==='title',over=phase==='over',paused=phase==='paused';
   document.documentElement.classList.toggle('playing',phase==='play'||phase==='ready');
   lockGameViewport(!title&&!over);
@@ -219,7 +222,7 @@ function update() {
     button.setAttribute('aria-label',(kind==='cocoBomb'?'Coco-Bomb':kind==='fireball'?'Black Hole Trap':kind)+' · '+count+' available'+(frozen?' · '+Math.ceil(game.freezeTicks/HZ)+' seconds active':''));
   }
   if(!['play','ready'].includes(phase))resetPad();
-  const banner={ready:'Ready!',paused:'Game paused',clear:achievementFor(game.level)&&[25,50,100,200,300,400,500,1000].includes(game.level)?'Milestone unlocked!':'Island cleared!',over:'Game over',death:game.lives?'Caught!':'Last life lost'}[phase];
+  const banner={ready:'Ready!',paused:'Game paused',clear:achievementFor(game.level)&&[25,50,100,200,300,400,500,1000].includes(game.level)?'Milestone unlocked!':'Island cleared!',over:'Vacation over',death:game.lives?'Caught!':'Last life lost'}[phase];
   $('banner').hidden=!banner;
   if(banner){
     const bonus=phase==='clear'?game.stageTimeBonus:0;
@@ -230,9 +233,11 @@ function update() {
   $('restart').hidden=!paused||stale;
   $('pause').disabled=title||over;setText($('pause'),paused?'Resume':'Pause');
   const messages={title:`+${TIME_BONUS_POINTS} for a ${TIME_BONUS_SECONDS}s clear`,over:'Final score '+game.score,paused:'On a break',ready:'Get ready',clear:'Next: new island',death:'Caught by a boss'};
-  const status=messages[phase] || (game.power?'Drink power  '+(game.power/HZ).toFixed(1)+' s':game.fruit?'Fruit +'+game.fruit.points+' · '+game.items.size+' left':game.items.size+' left');
+  const status=messages[phase] || (game.power?'Drink power  '+(game.power/HZ).toFixed(1)+' s':game.items.size+' left');
   const bonusClock=phase==='play'&&game.bonusSecondsLeft?` · Bonus ${timeLabel(game.bonusSecondsLeft)}`:'';
   setText($('status'),status+bonusClock);
+  const notice=$('fruitNotice');notice.hidden=!game.fruit||title||over;
+  if(game.fruit)setText(notice,game.fruit.name+' +'+game.fruit.points+' · below the boss house · '+Math.ceil(game.fruit.ticks/HZ)+'s');
 }
 function resetClock(){lastTime=null;debt=0;dirty=true;}
 function pause() {game.pause();if(game.phase==='paused')saveNow();audio.stop();resetClock();update();}
@@ -442,6 +447,6 @@ touchInput.addEventListener('change',syncViewport);
 desktopCabinet.addEventListener('change',syncViewport);
 if(typeof ResizeObserver!=='undefined'){
   const fitObserver=new ResizeObserver(scheduleFit);
-  for(const node of [cabinet,cabinet.querySelector('.metal'),cabinet.querySelector('.hud'),cabinet.querySelector('.deck'),$('saveNotice'),$('powerTools')].filter(Boolean))fitObserver.observe(node);
+  for(const node of [cabinet,cabinet.querySelector('.metal'),cabinet.querySelector('.hud'),cabinet.querySelector('.deck'),$('saveNotice'),$('fruitNotice'),$('powerTools')].filter(Boolean))fitObserver.observe(node);
 }
 syncViewport();
