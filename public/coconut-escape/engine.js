@@ -1,4 +1,4 @@
-import {LEVELS,DESTINATIONS,COLS,BASE,GATE,SPAWN,TUNNEL,ORDER,OPPOSITE,VECTORS,wrap,neighbor,tileOf,index,squared,distancesFrom} from './maze.js';
+import {LEVELS,worldForLevel,COLS,BASE,GATE,SPAWN,TUNNEL,ORDER,OPPOSITE,VECTORS,wrap,neighbor,tileOf,index,squared,distancesFrom} from './maze.js';
 
 export const HZ = 60;
 export const TIME_BONUS_SECONDS = 120;
@@ -21,18 +21,29 @@ export function achievementFor(cleared){return ACHIEVEMENTS.findLast(([level])=>
 const BOSS_STEP=3, BOSS_FLOOR=42;
 const halfWave=ceiling=>4*Math.ceil((ceiling-BOSS_FLOOR)/BOSS_STEP);
 const FIRST_HALF=halfWave(95), FIRST_CYCLE=2*FIRST_HALF, LATER_HALF=halfWave(100);
-export function speedProfile(level){
+export const DIFFICULTIES=Object.freeze({
+  easy:Object.freeze({name:'Easy',description:'Original Coconut Escape pacing.'}),
+  normal:Object.freeze({name:'Normal',description:'Faster bosses and smarter routes from level one.',player:100,floor:65}),
+  expert:Object.freeze({name:'Expert',description:'Smarter bosses start at 95% speed.',player:100,floor:95}),
+  god:Object.freeze({name:'God Mode',description:'You start at 125% speed and smarter bosses at 120%.',player:125,floor:120}),
+});
+export function speedProfile(level,difficulty='easy'){
   const step=Math.max(0,level-1),first=step<FIRST_CYCLE,after=step-FIRST_CYCLE;
   const ceiling=first?95:100,half=first?FIRST_HALF:LATER_HALF;
   const cycle=first?0:1+Math.floor(after/(2*half)),phase=first?step:after%(2*half);
   const bosses=Array.from({length:4},(_,id)=>phase<=half?
     Math.min(ceiling,BOSS_FLOOR+BOSS_STEP*Math.max(0,Math.floor((phase+3-id)/4))):
     Math.max(BOSS_FLOOR,ceiling-BOSS_STEP*Math.max(0,Math.floor((phase-half+3-id)/4))));
+  const preset=DIFFICULTIES[difficulty];
+  if(preset?.floor!==undefined){
+    const scale=(preset.player-preset.floor)/(100-BOSS_FLOOR);
+    return {player:preset.player,bosses:bosses.map(speed=>preset.floor+(speed-BOSS_FLOOR)*scale),cycle,phase};
+  }
   const player=step<=FIRST_HALF?100:Math.min(100,Math.max(...bosses)+5);
   return {player,bosses,cycle,phase};
 }
-function ratesFor(level){
-  const profile=speedProfile(level);
+function ratesFor(level,difficulty){
+  const profile=speedProfile(level,difficulty);
   return Object.freeze({...FIXED_RATES,player:BASE_PLAYER*profile.player/100,powered:.9*profile.player/100,
     boss:BASE_PLAYER*profile.bosses[0]/100,bosses:Object.freeze(profile.bosses.map(n=>BASE_PLAYER*n/100))});
 }
@@ -112,11 +123,15 @@ export class Game {
   }
   get bonusSecondsLeft(){return Math.ceil(this.bonusTicksLeft/HZ);}
   get stageTimeBonus(){return this.bonusTicksLeft>0?TIME_BONUS_POINTS:0;}
-  start(level=1,supplies=this.supplies??starterSupplies()) { if(!Number.isSafeInteger(level)||level<1||!validSupplies(supplies))throw Error('Invalid starting level or inventory');this.supplies=copySupplies(supplies);this.score=0; this.lives=3; this.level=level; this.clearedLevel=level-1;this.lifeTicks=0;this.longestLifeTicks=0; this.loadLevel(); }
+  start(level=1,supplies=this.supplies??starterSupplies(),difficulty='easy') {
+    if(!Number.isSafeInteger(level)||level<1||!validSupplies(supplies)||!Object.hasOwn(DIFFICULTIES,difficulty))throw Error('Invalid starting level, inventory or difficulty');
+    this.difficulty=difficulty;this.supplies=copySupplies(supplies);this.score=0;this.lives=3;this.level=level;
+    this.clearedLevel=level-1;this.lifeTicks=0;this.longestLifeTicks=0;this.loadLevel();
+  }
   loadLevel() {
     this.layout=LEVELS[(this.level-1)%LEVELS.length];
-    this.destination=DESTINATIONS[(this.level-1)%DESTINATIONS.length];
-    this.artStyle=((this.level-1+Math.floor((this.level-1)/LEVELS.length))%2===0)?'classic':'modern';
+    this.world=worldForLevel(this.level);
+    this.destination=this.world.name;
     this.homeDistance=distancesFrom(BASE,this.layout.rows);this.exitDistance=distancesFrom(GATE,this.layout.rows);
     this.items=new Map();
     this.layout.rows.forEach((row,y)=>[...row].forEach((item,x)=>{
@@ -125,7 +140,7 @@ export class Game {
     this.eaten=0;this.coconuts=0;this.totalCoconuts=[...this.items.values()].filter(item=>item==='.').length;
     this.fruit=null;this.fruitMilestones=0;this.fruitPending=0;this.perkPickup=null;
     this.bonusTicksLeft=this.stageBonusTicks;
-    this.rates=ratesFor(this.level); this.trap=null; this.resetActors();
+    this.rates=ratesFor(this.level,this.difficulty); this.trap=null; this.resetActors();
   }
   resetActors() {
     this.player={...actor(SPAWN,'left'),want:null,align:null,delay:0};
@@ -142,9 +157,9 @@ export class Game {
     const phase=this.phase==='paused'?this.beforePause:this.phase;
     if(!['ready','play','death','clear'].includes(phase))return null;
     const {level,lives,score,clearedLevel,bonusTicksLeft,lifeTicks,longestLifeTicks,player,bosses,eaten,coconuts,fruit,fruitMilestones,fruitPending,timer,age,power,combo,wave,waveTime,seed,popup,captureFreeze,supplies,perkPickup,freezeTicks,teleportTicks,trap,respawnTicks}=this;
-    return JSON.parse(JSON.stringify({version:1,phase,level,lives,score,clearedLevel,bonusTicksLeft,lifeTicks,longestLifeTicks,player,bosses,items:[...this.items],eaten,coconuts,fruit,fruitMilestones,fruitPending,timer,age,power,combo,wave,waveTime,seed,popup,captureFreeze,supplies,perkPickup,freezeTicks,teleportTicks,trap,respawnTicks}));
+    return JSON.parse(JSON.stringify({version:1,difficulty:this.difficulty,phase,level,lives,score,clearedLevel,bonusTicksLeft,lifeTicks,longestLifeTicks,player,bosses,items:[...this.items],eaten,coconuts,fruit,fruitMilestones,fruitPending,timer,age,power,combo,wave,waveTime,seed,popup,captureFreeze,supplies,perkPickup,freezeTicks,teleportTicks,trap,respawnTicks}));
   }
-  restoreState(data){
+  restoreState(data,expectedDifficulty=data?.difficulty??'easy'){
     // Reject malformed/incompatible saves before touching the current game. Local saves
     // are never evidence for a server-verified score.
     const fail=()=>{throw Error('Saved game is invalid or incompatible');};
@@ -152,6 +167,8 @@ export class Game {
     const dir=d=>Object.hasOwn(VECTORS,d);
     const pos=a=>a&&Number.isFinite(a.x)&&a.x>=-1&&a.x<COLS&&Number.isFinite(a.y)&&a.y>=-1&&a.y<this.layout.rows.length&&dir(a.dir)&&Number.isFinite(a.distance)&&a.distance>=0;
     if(!data||data.version!==1||!['ready','play','death','clear'].includes(data.phase)||!int(data.level)||data.level<1||!int(data.lives,3)||(!data.lives&&data.phase!=='death')||!int(data.score)||!int(data.clearedLevel,data.level)||!int(data.lifeTicks)||!int(data.longestLifeTicks)||data.lifeTicks>data.longestLifeTicks)fail();
+    const difficulty=data.difficulty??'easy';
+    if(!Object.hasOwn(DIFFICULTIES,difficulty)||difficulty!==expectedDifficulty)fail();
     if(!pos(data.player)||!int(data.player.delay,3)||!(data.player.want===null||dir(data.player.want))||
       !(data.player.align===null||(data.player.align&&['x','y'].includes(data.player.align.axis)&&Number.isFinite(data.player.align.goal)&&data.player.align.goal>=-1&&data.player.align.goal<=COLS)))fail();
     if(!Array.isArray(data.bosses)||data.bosses.length!==4||data.bosses.some((b,id)=>!pos(b)||b.id!==id||!['active','waiting','returning','held','exiting'].includes(b.state)||typeof b.reverse!=='boolean'||typeof b.scared!=='boolean'||!int(b.release,1080)||!int(b.dots,42)))fail();
@@ -173,7 +190,7 @@ export class Game {
     const bonusTicksLeft=data.bonusTicksLeft===undefined?0:data.bonusTicksLeft;
     if(!int(bonusTicksLeft,TIME_BONUS_SECONDS*HZ))fail();
     const copy=JSON.parse(JSON.stringify({...data,supplies,perkPickup:pickup,freezeTicks:freeze,teleportTicks:teleport,trap,respawnTicks:respawn}));
-    this.level=copy.level;this.supplies=copySupplies(copy.supplies);
+    this.level=copy.level;this.difficulty=difficulty;this.supplies=copySupplies(copy.supplies);
     // Refund a projectile that was still in flight in an older save.
     if(!Object.hasOwn(data,'trap')&&data.shot&&pos(data.shot)&&int(data.shot.remaining,120)&&data.shot.remaining>0)this.supplies.inventory.fireball++;
     if(pickup&&!this.supplies.claimed.includes(this.level))this.supplies.claimed.push(this.level);
@@ -351,7 +368,7 @@ export class Game {
       return options[Math.floor(this.seed/4294967296*options.length)].dir;
     }
     const target=targetFor(b.id,this.player,this.bosses[0],b,this.wave%2===0);
-    if(this.level>FIRST_CYCLE+1&&this.wave%2!==0&&!(b.id===3&&squared(tile,tileOf(this.player))<64)){
+    if((this.difficulty!=='easy'||this.level>FIRST_CYCLE+1)&&this.wave%2!==0&&!(b.id===3&&squared(tile,tileOf(this.player))<64)){
       const field=this.routeField(target);
       return options.sort((a,c)=>field.get(index(a.next))-field.get(index(c.next))||squared(a.next,target)-squared(c.next,target))[0].dir;
     }

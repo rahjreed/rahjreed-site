@@ -132,15 +132,15 @@ function destinationColors(destination,lit){
     tileBlue:mosaic,tileShade:blend(mosaic,accent,.25),
     water:blend(water,'#132b44',.35),wave:water,foam:blend(water,'#ffffff',.5)};
 }
-function classicWalls(c,lit,layout) {
+function classicWalls(c,lit,layout,palette=layout.palette) {
   const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
   r(0,0,SIZE,ROWS*TILE,'#16192f');
   const wall=(x,y)=>layout.rows[y]?.[x]==='#';
   for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) {
     const px=x*TILE,py=y*TILE;
     if(!wall(x,y)) continue;
-    r(px,py,TILE,TILE,lit?'#70597c':layout.palette.wall);
-    const edge=lit?'#ffe4ad':layout.palette.edge,shade=lit?'#eebc97':layout.palette.shade;
+    r(px,py,TILE,TILE,lit?'#70597c':palette.wall);
+    const edge=lit?'#ffe4ad':palette.edge,shade=lit?'#eebc97':palette.shade;
     if(!wall(x,y-1)){r(px,py,TILE,2,edge);r(px,py+2,TILE,1,shade);}
     if(!wall(x-1,y)){r(px,py,2,TILE,shade);r(px+2,py+2,1,TILE-3,'#457878');}
     if(!wall(x+1,y))r(px+TILE-2,py,2,TILE,shade);
@@ -243,6 +243,45 @@ function modernWalls(c,lit,layout,destination=layout.name) {
     for(let i=0;i<3;i++){
       r(px+sign*i,py-3+i,2,2,'#79c5bd');
       r(px+sign*i,py+3-i,2,2,'#79c5bd');
+    }
+  }
+}
+function golfWalls(c,lit,layout,turf){
+  const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+  const checkerboard=turf==='checkerboard';
+  const stripes=checkerboard?['#28563d','#346846']:['#306345','#326747'];
+  const stone=lit?'#fff1cb':'#e7e7d9';
+  const face=lit?'#e2cda5':'#c6cbc0';
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const px=x*TILE,py=y*TILE;
+    if(layout.rows[y][x]!=='#'){
+      const stripe=checkerboard?(Math.floor(x/2)+Math.floor(y/2))%2:Math.floor(y/3)%2;
+      r(px,py,TILE,TILE,stripes[stripe]);
+      r(px+((x*11+y*7)%12)+2,py+3,2,1,'#ffffff10');
+      r(px+((x*7+y*3)%12)+1,py+12,2,1,'#102e2440');
+      continue;
+    }
+    r(px,py,TILE,TILE,stone);
+    for(let row=0;row<2;row++){
+      const yy=py+row*8, seam=px+((x+y+row)%2?6:11);
+      r(px,yy+5,TILE,2,face);
+      r(px,yy+7,TILE,1,'#8a978b');
+      r(seam,yy,1,7,'#aab5a7');
+      r(seam+1,yy+1,2,1,'#fffdf1');
+    }
+    if(layout.rows[y+1]?.[x]!=='#')r(px,py+14,TILE,2,'#687c6c');
+    if(layout.rows[y-1]?.[x]!=='#')r(px,py,TILE,1,'#fffdf1');
+  }
+  // The clubhouse and its gate use the same footprint as the other worlds.
+  r(9*TILE,11*TILE,5*TILE,TILE,'#554138');
+  r(9*TILE,11*TILE,5*TILE,5,'#be553e');
+  r(9*TILE+2,11*TILE+6,5*TILE-4,3,stone);
+  r(11*TILE+1,10*TILE+7,14,2,'#f5a485');
+  for(const side of [0,1]){
+    const px=side?SIZE-9:8,sign=side?1:-1,py=center(TUNNEL);
+    for(let i=0;i<3;i++){
+      r(px+sign*i,py-3+i,2,2,'#b1ded5');
+      r(px+sign*i,py+3-i,2,2,'#b1ded5');
     }
   }
 }
@@ -356,10 +395,16 @@ function drawBombWave(c,canvas,wave){
 export function createRenderer(canvas) {
   const c=canvas.getContext('2d',{alpha:false});c.imageSmoothingEnabled=false;
   const drinkEffects=createDrinkEffects();
-  const beach=layer(postcard);let current=null,currentDestination=null,currentStyle=null,board,lit;
+  const beach=layer(postcard);let current=null,currentWorld=null,board,lit;
   return (game,style,time)=>{
     if(game.phase==='title'||game.phase==='over'){drinkEffects(c,game,game.phase);c.drawImage(beach,0,0);return;}
-    if(current!==game.layout||currentDestination!==game.destination||currentStyle!==game.artStyle){current=game.layout;currentDestination=game.destination;currentStyle=game.artStyle;const paint=currentStyle==='classic'?classicWalls:modernWalls;board=layer(c=>paint(c,false,current,currentDestination));lit=layer(c=>paint(c,true,current,currentDestination));}
+    if(current!==game.layout||currentWorld!==game.world){
+      current=game.layout;currentWorld=game.world;
+      const {style,name,palette,turf}=currentWorld;
+      const paint=style==='golf'?(c,lit)=>golfWalls(c,lit,current,turf):
+        style==='classic'?(c,lit)=>classicWalls(c,lit,current,palette):(c,lit)=>modernWalls(c,lit,current,name);
+      board=layer(c=>paint(c,false));lit=layer(c=>paint(c,true));
+    }
     const phase=game.phase==='paused'?game.beforePause:game.phase;
     c.drawImage(phase==='clear' && Math.floor(game.timer/9)%2?lit:board,0,0);
     for(const [key,item] of game.items) {
@@ -418,4 +463,3 @@ export function createRenderer(canvas) {
     }
   };
 }
-

@@ -87,3 +87,17 @@ const MAPS=[MAZE,
 ];
 const PALETTES=[["#204654","#69cbbb","#378982"],["#58394d","#f5a2a4","#a96580"],["#334a35","#a0d579","#638f59"],["#34345b","#a3a4f4","#6465a9"],["#51432f","#e4c383","#a27f48"],["#593a30","#f3aa76","#b66b55"],["#592f54","#eea9e8","#9e619b"],["#244e40","#a3e6b9","#55a77c"],["#583c39","#ffad83","#bb735e"],["#4a354f","#f5b4d0","#9c688a"],["#414c2a","#d4e784","#879a46"],["#3b4753","#d4e0d7","#829ca2"],["#283e62","#8ed0f7","#507fa8"],["#35314f","#c7b1f3","#7967b0"],["#225358","#80f1db","#3da9ab"],["#494364","#d0b4ed","#9b85c8"],["#635029","#ffe295","#c29c49"],["#493426","#f2a76e","#a77147"],["#535126","#f4db74","#bfa547"],["#314946","#a7f0c8","#5aa58d"]];
 export const LEVELS=Object.freeze(MAPS.map((rows,i)=>Object.freeze({name:DESTINATIONS[i],rows:Object.freeze(rows),palette:Object.freeze({wall:PALETTES[i][0],edge:PALETTES[i][1],shade:PALETTES[i][2]})})));
+
+export const LEVELS_PER_WORLD=4;
+const WORLDS=Object.freeze(DESTINATIONS.map((name,index)=>Object.freeze({
+  name:index===0?'Aruba Golf Course':name,
+  style:index===0?'golf':index%2===0?'classic':'modern',
+  palette:LEVELS[index].palette,
+})));
+
+export function worldForLevel(level){
+  const stage=level-1;
+  const world=WORLDS[Math.floor(stage/LEVELS_PER_WORLD)%WORLDS.length];
+  const turf=world.style==='golf'?(stage%2===0?'checkerboard':'putting green'):null;
+  return {...world,turf};
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game,HZ,speedProfile,achievementFor,targetFor} from '../public/coconut-escape/engine.js';
-import {LEVELS,MAZE,COLS,ROWS,SPAWN,BASE,GATE,ORDER,neighbor,index,distancesFrom} from '../public/coconut-escape/maze.js';
+import {LEVELS,LEVELS_PER_WORLD,MAZE,COLS,ROWS,SPAWN,BASE,GATE,ORDER,neighbor,index,distancesFrom,worldForLevel} from '../public/coconut-escape/maze.js';
 import {createRenderer} from '../public/coconut-escape/render.js';
 
 test('20 distinct maze geometries preserve original, pen, wrap, and every collectible is reachable',()=>{
@@ -69,7 +69,9 @@ test('stages, visual styles, achievements, and life timers persist through level
   const g=new Game();g.start();
   for(let level=1;level<=1001;level++){
     assert.equal(g.level,level);assert.equal(g.layout,LEVELS[(level-1)%20]);
-    assert.equal(g.artStyle,((level-1+Math.floor((level-1)/20))%2===0)?'classic':'modern');
+    assert.deepEqual(g.world,worldForLevel(level));
+    if(level>1&&(level-1)%LEVELS_PER_WORLD===0)assert.notEqual(g.world.name,worldForLevel(level-1).name);
+    else assert.equal(g.world.name,worldForLevel(Math.max(1,level-1)).name);
     g.phase='play';g.items.clear();g.step();
     assert.equal(g.phase,'clear');assert.equal(g.clearedLevel,level);
     g.timer=1;g.step();
@@ -94,14 +96,14 @@ test('deterministic replay and same level-one baseline behavior',()=>{
   }
   assert.equal(a.phase,'over');assert.deepEqual([a.score,a.level,a.longestLifeTicks],[b.score,b.level,b.longestLifeTicks]);assert.equal(a.score,250);
 });
-test('both styles render on each of the 20 maps without exceptions',()=>{
+test('world styles render on all 20 maps without exceptions',()=>{
   let fills=0;
   const context=new Proxy({fillRect(){fills++;}},{get(o,k){return o[k]??(()=>{});}});
   const makeCanvas=()=>({getContext:()=>context});
   globalThis.document={createElement:()=>makeCanvas()};
   try{
     const game=new Game(),render=createRenderer(makeCanvas());
-    for(let level=1;level<=40;level++){game.level=level;game.loadLevel();render(game,'man',0);render(game,'woman',100);}
+    for(let level=1;level<=80;level++){game.level=level;game.loadLevel();render(game,'man',0);render(game,'woman',100);}
     game.phase='play';
     assert.ok(game.usePower('cocoBomb'));
     render(game,'man',200);

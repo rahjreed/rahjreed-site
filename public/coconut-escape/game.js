@@ -1,5 +1,6 @@
 import {controllerInput} from './gamepad.js';
-import {TIME_BONUS_POINTS, TIME_BONUS_SECONDS, Game,HZ,achievementFor,readSaveSlot,writeSaveSlot,preserveSaveSlot,checkpointSlot,retryLevel,retrySupplies,attemptLabel} from './engine.js';
+import {TIME_BONUS_POINTS, TIME_BONUS_SECONDS, DIFFICULTIES,Game,HZ,achievementFor,readSaveSlot,writeSaveSlot,preserveSaveSlot,checkpointSlot,retryLevel,retrySupplies,attemptLabel} from './engine.js';
+import {LEVELS_PER_WORLD,worldForLevel} from './maze.js';
 import {createRenderer} from './render.js';
 import {palm,coconut,cocoBomb,drink,fruit} from './sprites.js';
 import {CHARACTER_SIZE,person} from './characters.js';
@@ -12,14 +13,32 @@ const game=new Game(), audio=new ArcadeAudio(), canvas=$('maze'), render=createR
 const bestKey='r2g2-coconut-best-v1';
 let best=0, style='man', lastTime=null, debt=0, dirty=true;
 let selectedTraveler=null;
-try {best=Math.max(0,parseInt(localStorage.getItem(bestKey),10)||0);} catch {}
-const recordsKey=bestKey+'-records-v2';
 let records={level:0,cleared:0,lifeSeconds:0};
-try{const saved=JSON.parse(localStorage.getItem(recordsKey)||'null');if(saved)for(const k of Object.keys(records))if(Number.isSafeInteger(saved[k])&&saved[k]>=0)records[k]=saved[k];}catch{}
-const modeKey=bestKey+'-mode',savePrefix=bestKey+'-save-v1:';
-let mode='adventure',activeSlot=null,stale=false,saveError='',lastSaved=0;
-try{if(localStorage.getItem(modeKey)==='classic')mode='classic';}catch{}
-const slotKey=()=>savePrefix+mode;
+const modes=['adventure','classic'];
+const modeKey=bestKey+'-mode',difficultyKey=bestKey+'-difficulty',savePrefix=bestKey+'-save-v1:';
+let mode='adventure',difficulty='easy',activeSlot=null,stale=false,saveError='',lastSaved=0;
+try{
+  if(localStorage.getItem(modeKey)==='classic')mode='classic';
+  const saved=localStorage.getItem(difficultyKey);
+  if(Object.hasOwn(DIFFICULTIES,saved))difficulty=saved;
+}catch{}
+// Easy retains the pre-selector storage keys for existing runs and records.
+const difficultySuffix=value=>value==='easy'?'':':'+value;
+const slotKey=(gameMode=mode,gameDifficulty=difficulty)=>savePrefix+gameMode+difficultySuffix(gameDifficulty);
+const highScoreKey=()=>bestKey+difficultySuffix(difficulty);
+const recordsKey=()=>bestKey+'-records-v2'+difficultySuffix(difficulty);
+function loadRecords(){
+  best=0;
+  records={level:0,cleared:0,lifeSeconds:0};
+  try{
+    best=Math.max(0,parseInt(localStorage.getItem(highScoreKey()),10)||0);
+    const saved=JSON.parse(localStorage.getItem(recordsKey())||'null');
+    for(const key of Object.keys(records)){
+      if(Number.isSafeInteger(saved?.[key])&&saved[key]>=0)records[key]=saved[key];
+    }
+  }catch{}
+}
+loadRecords();
 function readSlot(){
   try{return readSaveSlot(localStorage,slotKey());}
   catch{return {raw:null,slot:{version:1,unlocked:1,active:null},invalid:false,unavailable:true};}
@@ -31,18 +50,27 @@ function refreshSlot(){
 refreshSlot();
 function preserveProgress(){
   if(!['title','over'].includes(game.phase)&&!saveNow())return false;
-  try{for(const m of ['adventure','classic'])preserveSaveSlot(localStorage,savePrefix+m);return true;}catch{return false;}
+  try{backupSlots();return true;}catch{return false;}
+}
+function backupSlots(){
+  for(const m of modes)for(const d of Object.keys(DIFFICULTIES))preserveSaveSlot(localStorage,slotKey(m,d));
 }
 // A service-worker update must not reload an unsaved or unconfirmed game.
 window.addEventListener('coconut-before-update',event=>{
   if(!preserveProgress())event.preventDefault();
 });
-try{for(const m of ['adventure','classic'])preserveSaveSlot(localStorage,savePrefix+m);}catch{}
+try{backupSlots();}catch{}
 function setMode(next){
-  if(!['adventure','classic'].includes(next)||!['title','over'].includes(game.phase))return;
+  if(!modes.includes(next)||!['title','over'].includes(game.phase))return;
   if(mode===next)return;
   mode=next;try{localStorage.setItem(modeKey,mode);}catch{}
   refreshSlot();syncMenuTraveler();update();
+}
+function setDifficulty(next){
+  if(!Object.hasOwn(DIFFICULTIES,next)||difficulty===next||!['title','over'].includes(game.phase))return;
+  difficulty=next;
+  try{localStorage.setItem(difficultyKey,difficulty);}catch{}
+  loadRecords();refreshSlot();syncMenuTraveler();update();
 }
 function saveNow(){
   if(game.phase==='title'||!activeSlot||stale)return false;
@@ -177,23 +205,25 @@ function lockGameViewport(active){
 }
 
 function update() {
-  if(game.phase!=='title'){
+  const phase=game.phase, title=phase==='title',over=phase==='over',paused=phase==='paused';
+  const showingRun=!title&&game.difficulty===difficulty&&game.mode===mode;
+  if(showingRun){
     const next={level:Math.max(records.level,game.level),cleared:Math.max(records.cleared,game.clearedLevel),lifeSeconds:Math.max(records.lifeSeconds,Math.floor(game.longestLifeTicks/HZ))};
-    if(Object.keys(next).some(k=>next[k]!==records[k])){records=next;try{localStorage.setItem(recordsKey,JSON.stringify(records));}catch{}}
+    if(Object.keys(next).some(k=>next[k]!==records[k])){records=next;try{localStorage.setItem(recordsKey(),JSON.stringify(records));}catch{}}
   }
   setText($('recordLevel'),String(records.level));setText($('recordLife'),timeLabel(records.lifeSeconds));
   setText($('recordRank'),achievementFor(records.cleared)||'Clear level 25 to earn your first title');
-  const menuSave=game.phase==='title'?activeSlot?.slot.active?.state:null;
-  const menuLevel=game.phase==='title'?(menuSave?.level??(mode==='adventure'?activeSlot?.slot.unlocked:1)??1):game.level;
-  setText($('score'),pad(menuSave?.score??(game.phase==='title'?0:game.score),6));
-  if(game.score>best) {
-    best=game.score;try{localStorage.setItem(bestKey,String(best));}catch{}
+  const menuSave=showingRun?null:activeSlot?.slot.active?.state;
+  const menuLevel=showingRun?game.level:menuSave?.level??retryLevel(mode,activeSlot.slot);
+  const destination=showingRun?game.destination:worldForLevel(menuLevel).name;
+  setText($('score'),pad(menuSave?.score??(showingRun?game.score:0),6));
+  if(showingRun&&game.score>best) {
+    best=game.score;try{localStorage.setItem(highScoreKey(),String(best));}catch{}
   }
-  setText($('best'),pad(best,6));setText($('level'),pad(menuLevel,2));setText($('lives'),String(menuSave?.lives??(game.phase==='title'?3:game.lives)));
-  setText($('islandName'),game.phase==='title'&&menuSave?'SAVED LEVEL '+pad(menuLevel,2):game.destination.toUpperCase()+(game.phase==='title'?'':' · LEVEL '+pad(game.level,2)));
-  setText($('titleIslandName'),game.destination.toUpperCase());
-  canvas.setAttribute('aria-label',game.destination+' maze. '+(touchLandscape?'Swipe to steer.':'Steer with a controller, keyboard, swipe or the arcade touch pad.'));
-  const phase=game.phase, title=phase==='title',over=phase==='over',paused=phase==='paused';
+  setText($('best'),pad(best,6));setText($('level'),pad(menuLevel,2));setText($('lives'),String(menuSave?.lives??(showingRun?game.lives:3)));
+  setText($('islandName'),menuSave?'SAVED LEVEL '+pad(menuLevel,2):destination.toUpperCase()+(showingRun?' · LEVEL '+pad(game.level,2):''));
+  setText($('titleIslandName'),destination.toUpperCase());
+  canvas.setAttribute('aria-label',destination+' maze. '+(touchLandscape?'Swipe to steer.':'Steer with a controller, keyboard, swipe or the arcade touch pad.'));
   document.documentElement.classList.toggle('playing',phase==='play'||phase==='ready');
   lockGameViewport(!title&&!over);
 
@@ -201,6 +231,8 @@ function update() {
   $('travelerSelect').hidden=!title&&!over;
   $('modeSelect').hidden=!title&&!over;
   for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  for(const b of document.querySelectorAll('[data-difficulty]'))b.setAttribute('aria-pressed',String(b.dataset.difficulty===difficulty));
+  setText($('difficultyInfo'),DIFFICULTIES[difficulty].description);
   const hasSave=!!activeSlot?.slot.active;
   $('newAttempt').hidden=!(title||over)||(!hasSave&&!activeSlot?.invalid);
   $('saveExit').hidden=!paused;
@@ -222,17 +254,18 @@ function update() {
     button.setAttribute('aria-label',(kind==='cocoBomb'?'Coco-Bomb':kind==='fireball'?'Black Hole Trap':kind)+' · '+count+' available'+(frozen?' · '+Math.ceil(game.freezeTicks/HZ)+' seconds active':''));
   }
   if(!['play','ready'].includes(phase))resetPad();
-  const banner={ready:'Ready!',paused:'Game paused',clear:achievementFor(game.level)&&[25,50,100,200,300,400,500,1000].includes(game.level)?'Milestone unlocked!':'Island cleared!',over:'Vacation over',death:game.lives?'Caught!':'Last life lost'}[phase];
+  const worldCleared=game.level%LEVELS_PER_WORLD===0;
+  const banner={ready:'Ready!',paused:'Game paused',clear:[25,50,100,200,300,400,500,1000].includes(game.level)?'Milestone unlocked!':worldCleared?'World cleared!':'Stage cleared!',over:'Vacation over',death:game.lives?'Caught!':'Last life lost'}[phase];
   $('banner').hidden=!banner;
   if(banner){
     const bonus=phase==='clear'?game.stageTimeBonus:0;
     setText($('banner'),bonus?`${banner} +${bonus} time bonus`:banner);
   }
   $('action').hidden=!title&&!over&&!paused;
-  setText($('action').querySelector('b'),paused?'Resume':attemptLabel(mode,activeSlot.slot,over));
+  setText($('action').querySelector('b'),paused?'Resume':attemptLabel(mode,activeSlot.slot,over&&showingRun));
   $('restart').hidden=!paused||stale;
   $('pause').disabled=title||over;setText($('pause'),paused?'Resume':'Pause');
-  const messages={title:`+${TIME_BONUS_POINTS} for a ${TIME_BONUS_SECONDS}s clear`,over:'Final score '+game.score,paused:'On a break',ready:'Get ready',clear:'Next: new island',death:'Caught by a boss'};
+  const messages={title:`+${TIME_BONUS_POINTS} for a ${TIME_BONUS_SECONDS}s clear`,over:showingRun?'Final score '+game.score:'Ready to start',paused:'On a break',ready:'Get ready',clear:worldCleared?'Next: '+worldForLevel(game.level+1).name:'Next: Level '+(game.level+1),death:'Caught by a boss'};
   const status=messages[phase] || (game.power?'Drink power  '+(game.power/HZ).toFixed(1)+' s':game.items.size+' left');
   const bonusClock=phase==='play'&&game.bonusSecondsLeft?` · Bonus ${timeLabel(game.bonusSecondsLeft)}`:'';
   setText($('status'),status+bonusClock);
@@ -257,7 +290,7 @@ function start(forceNew=false) {
   if(existing&&!forceNew){
     wakeSound();
     try{
-      game.mode=mode;game.restoreState(existing.state);audio.stopTitle();
+      game.restoreState(existing.state,difficulty);game.mode=mode;audio.stopTitle();
       selectedTraveler=null;
       saveNow();resetClock();update();
       // Restored games deliberately reopen paused so no lives are lost while loading.
@@ -270,7 +303,7 @@ function start(forceNew=false) {
   game.mode=mode;
   const level=retryLevel(mode,activeSlot.slot);
   selectedTraveler=null;
-  game.start(level,retrySupplies(mode,activeSlot.slot));saveNow();resetClock();canvas.focus({preventScroll:true});update();
+  game.start(level,retrySupplies(mode,activeSlot.slot),difficulty);saveNow();resetClock();canvas.focus({preventScroll:true});update();
 }
 function leaveSavedGame(){
   const saved=saveNow();
@@ -288,6 +321,7 @@ function activatePerk(kind){
 }
 document.querySelectorAll('[data-perk]').forEach(b=>b.onclick=()=>activatePerk(b.dataset.perk));
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>setDifficulty(b.dataset.difficulty));
 $('action').onclick=()=>game.phase==='paused'?resume():start();
 $('restart').onclick=()=>start(true);
 $('newAttempt').onclick=()=>start(true);
