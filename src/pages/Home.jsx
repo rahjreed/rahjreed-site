@@ -24,7 +24,7 @@ export default function Home() {
     <div className="arcade-marquee" aria-hidden="true"><div className="container"><span>LEARN</span><span>✦</span><span>COMPETE</span><span>✦</span><span>CELEBRATE</span><span>✦</span><span>PLAY WITH PURPOSE</span><span>✦</span></div></div>
     <section className="section container" aria-labelledby="library-title">
       <div className="section-heading"><div><p className="eyebrow"><Gamepad2 size={16} aria-hidden="true" /> CHOOSE YOUR NEXT CHALLENGE</p><h2 id="library-title">YOUR NEXT <span className="purple-text">OBSESSION.</span></h2></div><Link className="text-link" to="/arcade">View the arcade <ArrowRight size={17} aria-hidden="true" /></Link></div>
-      <p className="section-description">One game ready to play. Four more adventures on the horizon.</p>
+      <p className="section-description">Play an arcade favorite or discover the adventures still in development.</p>
       <div className="games-grid">{games.map((game, index) => <GameCard game={game} index={index} key={game.slug} />)}</div>
     </section>
     {featuredCreatorTool && <section className="container creator-tools-home" aria-labelledby="creator-tools-title">
