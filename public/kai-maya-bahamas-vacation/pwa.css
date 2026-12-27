@@ -1,0 +1,40 @@
+#vacationPwaActions {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 50%;
+}
+#vacationPwaActions button, #vacationInstallDialog button {
+  border: 2px solid rgba(255,255,255,.8);
+  border-radius: 999px;
+  background: rgba(8, 34, 49, .88);
+  color: #fef08a;
+  padding: 6px 12px;
+  font: 800 11px system-ui, sans-serif;
+  cursor: pointer;
+}
+#vacationPwaActions button[hidden], #vacationPwaActions[hidden] { display: none !important; }
+#vacationPwaActions button:focus-visible, #vacationInstallDialog button:focus-visible {
+  outline: 2px solid #fff; outline-offset: 3px;
+}
+#vacationInstallDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 2px solid #38bdf8;
+  border-radius: 16px;
+  background: #0c2234;
+  color: #f0f9ff;
+  padding: 16px;
+  font: 400 14px/1.5 system-ui, sans-serif;
+}
+#vacationInstallDialog::backdrop { background: rgba(0,0,0,.68); }
+#vacationInstallDialog h2 { margin: 0 0 8px; font-size: 20px; }
+#vacationInstallDialog p { margin: 0 0 12px; }

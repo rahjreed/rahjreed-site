@@ -1,0 +1,16 @@
+{
+  "id": "/kai-maya-bahamas-vacation/",
+  "name": "Kai and Maya's Bahamas Vacation: 3 Days of Fun",
+  "short_name": "Kai & Maya",
+  "description": "A tropical platform adventure. Play the Paradise Beach demo as Kai or Maya.",
+  "start_url": "/kai-maya-bahamas-vacation/",
+  "scope": "/kai-maya-bahamas-vacation/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#08131d",
+  "background_color": "#08131d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
