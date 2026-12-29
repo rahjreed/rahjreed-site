@@ -1787,26 +1787,6 @@
           <button class="hud-icon dbg-btn" id="btnDbg" title="Developer Telemetry & Hitboxes" aria-label="Toggle Debug">DBG</button>
         </div>
       </div>
-      <!-- Portrait Rotate-Your-Phone Overlay -->
-      <div class="rotate-overlay" id="rotateOverlay" role="dialog" aria-modal="true" aria-label="Rotate your phone to play">
-        <div class="rotate-card">
-          <div class="rotate-title">Kai &amp; Maya's Bahamas Vacation</div>
-          <div class="rotate-sub">3 Days of Fun</div>
-          <div class="rotate-phone-wrap" aria-hidden="true">
-            <svg class="rotate-phone-svg" viewBox="0 0 48 48" fill="none">
-              <rect x="13" y="4" width="22" height="40" rx="5" fill="#0f172a" stroke="#fde047" stroke-width="3"/>
-              <rect x="16" y="9" width="16" height="27" rx="2" fill="#38bdf8"/>
-              <circle cx="24" cy="40" r="1.8" fill="#fde047"/>
-            </svg>
-          </div>
-          <p class="rotate-msg">Choose how you want to play!</p>
-          <div class="rotate-mode-row">
-            <button class="rotate-btn" id="btnRotateLandscape" type="button">Landscape</button>
-            <button class="rotate-btn rotate-btn-gb" id="btnContinuePortrait" type="button">Game Boy Style</button>
-          </div>
-        </div>
-      </div>
-      
       <!-- 1. Title Page -->
       <div class="fe-screen show" id="titleScreen" aria-label="Title Screen">
         <div class="fe-sun-shimmer"></div>
@@ -1881,7 +1861,6 @@
           <button id="btnPauseWorldMap" style="margin-top:8px;background:linear-gradient(180deg,#38bdf8,#0284c7);font-size:12px;padding:7px 14px;">🗺 WORLD MAP</button>
           <button id="btnMusicToggle" style="margin-top:8px;background:linear-gradient(180deg,#34d399,#059669);font-size:12px;padding:7px 14px;">🎵 MUSIC: ON</button>
           <button id="btnPauseFullscreen" style="margin-top:8px;background:linear-gradient(180deg,#64748b,#334155);font-size:12px;padding:7px 14px;">⛶ FULLSCREEN</button>
-          <button id="btnPauseMode" style="margin-top:8px;background:linear-gradient(180deg,#2dd4bf,#0f766e);font-size:12px;padding:7px 14px;">↺ LANDSCAPE MODE</button>
         </div>
       </div>
 
@@ -12880,94 +12859,35 @@
     if (btnDbg) btnDbg.addEventListener("click", () => toggleDebugPanel());
     const _debugAllowed = false; // Public release: developer controls disabled.
 
-    // Portrait Rotate-Your-Phone Overlay + Safe Auto-Landscape Request
-    const rotateOverlay = document.getElementById("rotateOverlay");
-    const btnRotateLandscape = document.getElementById("btnRotateLandscape");
-    const btnContinuePortrait = document.getElementById("btnContinuePortrait");
-    const touchLayerEl = document.getElementById("touchLayer");
-    let portraitDismissed = false;
-    let pausedByRotate = false;
-
+    // Automatically follow the phone viewport orientation without pausing gameplay.
+    const portraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 760px)");
+    let lastPortrait = null;
     function isPortraitPhone() {
-      return window.innerHeight > window.innerWidth && window.innerWidth < 760;
+      return window.matchMedia("(orientation: portrait) and (max-width: 760px)").matches;
     }
     function checkOrientation() {
       const portrait = isPortraitPhone();
-      if (document.body && document.body.classList) document.body.classList.toggle("portrait-handheld", portrait);
-      const showRotate = portrait && !portraitDismissed;
-      if (rotateOverlay && rotateOverlay.classList) rotateOverlay.classList.toggle("show", showRotate);
-      if (touchLayerEl && touchLayerEl.classList) touchLayerEl.classList.toggle("rotate-hidden", showRotate);
-      if (showRotate) {
-        if (!isPaused) {
-          pausedByRotate = true;
-          isPaused = true;
-          stopTornadoLoop();
-          pauseMusic();
-        }
-      } else if (pausedByRotate) {
-        pausedByRotate = false;
-        isPaused = false;
-        if (sfxEnabled && kai.tornadoTimer > 0 && kai.flagPhase === "none") startTornadoLoop();
-        if (sfxEnabled && musicEnabled && !MUSIC.endedByFlag) startMusic();
+      document.body.classList.toggle("portrait-handheld", portrait);
+      if (lastPortrait !== null && lastPortrait !== portrait) {
+        // A pointer held against a moving control must not remain pressed.
+        releaseAllPointers();
       }
+      lastPortrait = portrait;
     }
-    if (btnRotateLandscape) btnRotateLandscape.addEventListener("click", () => {
-      tapHaptic();
-      if (!isPaused) unlockAudio();
-      try {
-        const fsReq = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-        if (fsReq && fsReq.catch) fsReq.catch(() => {});
-      } catch (_) {}
-      try {
-        const lockReq = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape");
-        if (lockReq && lockReq.catch) lockReq.catch(() => {});
-      } catch (_) {}
-    });
-    const btnPauseMode = document.getElementById("btnPauseMode");
-    function updatePauseModeBtn() {
-      if (!btnPauseMode) return;
-      const inGb = document.body && document.body.classList && document.body.classList.contains("portrait-handheld");
-      btnPauseMode.textContent = inGb ? "↺ LANDSCAPE MODE" : "🎮 GAME BOY STYLE";
-    }
-    if (btnPauseMode) btnPauseMode.addEventListener("click", () => {
-      tapHaptic();
-      const inGb = document.body && document.body.classList && document.body.classList.contains("portrait-handheld");
-      if (inGb) {
-        portraitDismissed = false;
-        try {
-          const fsReq = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-          if (fsReq && fsReq.catch) fsReq.catch(() => {});
-        } catch (_) {}
-        try {
-          const lockReq = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape");
-          if (lockReq && lockReq.catch) lockReq.catch(() => {});
-        } catch (_) {}
-        if (pauseOverlay && pauseOverlay.classList) pauseOverlay.classList.remove("show");
-        isPaused = false;
-        checkOrientation();
-      } else {
-        try {
-          const unl = screen.orientation && screen.orientation.unlock && screen.orientation.unlock();
-          if (unl && unl.catch) unl.catch(() => {});
-        } catch (_) {}
-        portraitDismissed = true;
-        if (document.body && document.body.classList) document.body.classList.add("portrait-handheld");
-        if (rotateOverlay && rotateOverlay.classList) rotateOverlay.classList.remove("show");
-        if (touchLayerEl && touchLayerEl.classList) touchLayerEl.classList.remove("rotate-hidden");
-        updatePauseModeBtn();
-      }
-    });
-    if (btnContinuePortrait) btnContinuePortrait.addEventListener("click", () => {
-      tapHaptic();
-      portraitDismissed = true;
+    function allowDeviceRotation() {
+      try { screen.orientation?.unlock?.(); } catch (_) {}
       checkOrientation();
-      updatePauseModeBtn();
-      if (!isPaused) unlockAudio();
+    }
+    window.addEventListener("resize", checkOrientation);
+    window.addEventListener("orientationchange", () => {
+      checkOrientation();
+      // Some phones report the previous viewport during orientationchange.
+      setTimeout(checkOrientation, 80);
     });
-    window.addEventListener("resize", () => { checkOrientation(); updatePauseModeBtn(); });
-    window.addEventListener("orientationchange", () => { checkOrientation(); updatePauseModeBtn(); });
-    checkOrientation();
-    updatePauseModeBtn();
+    if (portraitQuery.addEventListener) portraitQuery.addEventListener("change", checkOrientation);
+    else if (portraitQuery.addListener) portraitQuery.addListener(checkOrientation);
+    window.addEventListener("pageshow", allowDeviceRotation);
+    allowDeviceRotation();
 
     // Start "One Sun Island" immediately on load (plus instant first-gesture unlock for strict autoplay browsers)
     const _unlockEvents = ["pointerdown", "touchstart", "click", "keydown"];
