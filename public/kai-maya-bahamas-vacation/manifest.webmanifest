@@ -6,7 +6,7 @@
   "start_url": "/kai-maya-bahamas-vacation/?app=vacation",
   "scope": "/kai-maya-bahamas-vacation/",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "theme_color": "#08131d",
   "background_color": "#08131d",
   "icons": [
