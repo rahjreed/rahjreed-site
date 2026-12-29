@@ -12874,9 +12874,26 @@
       }
       lastPortrait = portrait;
     }
+    // Android WebAPKs can retain the original landscape manifest while the
+    // website has already updated. unlock() alone restores that old default.
+    // Permit both orientations at runtime, without forcing a particular one.
+    const androidStandalone = /Android/i.test(navigator.userAgent) &&
+      window.matchMedia("(display-mode: standalone)").matches;
+    let rotationRequest = null;
     function allowDeviceRotation() {
-      try { screen.orientation?.unlock?.(); } catch (_) {}
       checkOrientation();
+      if (document.visibilityState === "hidden" || rotationRequest) return;
+      const orientation = screen.orientation;
+      if (!orientation) return;
+      if (androidStandalone && typeof orientation.lock === "function") {
+        try {
+          rotationRequest = Promise.resolve(orientation.lock("any"))
+            .catch(() => { try { orientation.unlock?.(); } catch (_) {} })
+            .finally(() => { rotationRequest = null; checkOrientation(); });
+          return;
+        } catch (_) {}
+      }
+      try { orientation.unlock?.(); } catch (_) {}
     }
     window.addEventListener("resize", checkOrientation);
     window.addEventListener("orientationchange", () => {
@@ -12887,6 +12904,11 @@
     if (portraitQuery.addEventListener) portraitQuery.addEventListener("change", checkOrientation);
     else if (portraitQuery.addListener) portraitQuery.addListener(checkOrientation);
     window.addEventListener("pageshow", allowDeviceRotation);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") allowDeviceRotation();
+    });
+    document.addEventListener("fullscreenchange", allowDeviceRotation);
+    screen.orientation?.addEventListener?.("change", checkOrientation);
     allowDeviceRotation();
 
     // Start "One Sun Island" immediately on load (plus instant first-gesture unlock for strict autoplay browsers)

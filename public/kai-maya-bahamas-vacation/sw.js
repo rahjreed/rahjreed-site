@@ -30,6 +30,22 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const canonical = urls.get(url.pathname);
+    // Installation metadata must not be trapped in an old app cache.
+    if (url.pathname === new URL('manifest.webmanifest', ROOT).pathname) {
+      try {
+        const fresh = await fetch(event.request, { cache: 'no-store' });
+        if (fresh.ok) {
+          await cache.put(canonical, fresh.clone()).catch(() => {});
+          return fresh;
+        }
+        const fallback = await cache.match(canonical);
+        return fallback || fresh;
+      } catch (error) {
+        const fallback = await cache.match(canonical);
+        if (fallback) return fallback;
+        throw error;
+      }
+    }
     const hit = await cache.match(canonical);
     if (hit) return hit;
     return fetch(event.request);
