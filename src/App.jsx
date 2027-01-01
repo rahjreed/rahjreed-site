@@ -8,6 +8,7 @@ import CustomGames from './pages/CustomGames';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import Support from './pages/Support';
+import Sponsorship from './pages/Sponsorship';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
       <Route path="tools" element={<CreatorTools />} />
       <Route path="games/:slug" element={<GameDetails />} />
       <Route path="custom-games" element={<CustomGames />} />
+      <Route path="advertise" element={<Sponsorship />} />
       <Route path="about" element={<About />} />
       <Route path="contact" element={<Contact />} />
       <Route path="support" element={<Support />} />

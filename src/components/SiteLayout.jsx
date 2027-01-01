@@ -6,8 +6,8 @@ import { canLaunchTool, creatorTools } from '../data/creatorTools';
 import Brand from './Brand';
 import ArcadeAtmosphere from './ArcadeAtmosphere';
 
-const links = [['/', 'Home'], ['/arcade', 'Arcade'], ['/tools', 'CREATOR TOOLS'], ['/custom-games', 'Custom Games'], ['/about', 'About R2G2'], ['/contact', 'Contact']];
-const titles = { '/': 'Retro Arcade', '/arcade': 'Arcade / Games Library', '/tools': 'Creator Tools', '/custom-games': 'Custom Games', '/about': 'About R2G2', '/contact': 'Contact / Request a Game', '/support': 'Support R2G2' };
+const links = [['/', 'Home'], ['/arcade', 'Arcade'], ['/tools', 'CREATOR TOOLS'], ['/custom-games', 'Custom Games'], ['/advertise', 'Advertise'], ['/about', 'About R2G2'], ['/contact', 'Contact']];
+const titles = { '/': 'Retro Arcade', '/arcade': 'Arcade / Games Library', '/tools': 'Creator Tools', '/custom-games': 'Custom Games', '/advertise': 'Advertise & Sponsor', '/about': 'About R2G2', '/contact': 'Contact / Request a Game', '/support': 'Support R2G2' };
 
 export default function SiteLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -21,7 +21,7 @@ export default function SiteLayout() {
     const title = game?.title || titles[location.pathname] || 'Page not found';
     document.title = title + ' | R2G2 — Rahj Reed Golden Games';
     const description = document.querySelector('meta[name="description"]');
-    if (description) description.content = game?.shortDescription || tagline;
+    if (description) description.content = location.pathname === '/advertise' ? 'Explore in-game advertising and exclusive city sponsorship opportunities with Kai & Maya and R2G2.' : game?.shortDescription || tagline;
     if (previousPath.current !== location.pathname) {
       window.scrollTo({ top: 0, behavior: 'instant' });
       mainRef.current?.focus({ preventScroll: true });
@@ -45,7 +45,7 @@ export default function SiteLayout() {
     </div></header>
     <main id="main-content" tabIndex={-1} ref={mainRef}><Outlet /></main>
     <footer className="site-footer">
-      <div className="container footer-main"><div><Brand /><p>{tagline}</p></div><nav aria-label="Footer navigation"><Link to="/arcade">Find your next game <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/custom-games">Make it your own <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/contact">Request a game <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/support">Support R2G2 <ArrowUpRight size={15} aria-hidden="true" /></Link></nav></div>
+      <div className="container footer-main"><div><Brand /><p>{tagline}</p></div><nav aria-label="Footer navigation"><Link to="/arcade">Find your next game <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/custom-games">Make it your own <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/contact">Request a game <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/advertise">Advertise with R2G2 <ArrowUpRight size={15} aria-hidden="true" /></Link><Link to="/support">Support R2G2 <ArrowUpRight size={15} aria-hidden="true" /></Link></nav></div>
       <div className="container footer-creator-tools">
         <h2 id="footer-tools-title" className="eyebrow">FREE CREATOR TOOLS</h2>
         <nav aria-labelledby="footer-tools-title">

@@ -1,0 +1,86 @@
+.sponsor-page { padding-top: 60px; }
+.sponsor-hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(24px, 5vw, 70px); align-items: center; padding: 24px 0 50px; }
+.sponsor-hero h1 { font-size: clamp(36px, 4.7vw, 65px); line-height: 1.08; margin: 19px 0 21px; }
+.sponsor-hero .intro-description { max-width: 650px; }
+.sponsor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 30px; }
+.sponsor-concept { margin: 0; overflow: hidden; border: 1px solid #f59e0b80; border-radius: 18px; background: #10142b; box-shadow: 0 20px 50px #0006, 0 0 40px #f59e0b13; }
+.sponsor-concept-scene { position: relative; isolation: isolate; min-height: 300px; overflow: hidden; background: linear-gradient(180deg, #21234e 0%, #654073 53%, #e2a16b 100%); }
+.sponsor-scene-label { position: absolute; top: 16px; left: 16px; font: 700 10px ui-monospace, monospace; letter-spacing: .08em; color: #fff0d7; }
+.sponsor-skyline { position: absolute; bottom: 50px; left: 0; right: 0; height: 82%; display: flex; align-items: flex-end; gap: 6px; opacity: .8; padding: 0 10px; z-index: -1; }
+.sponsor-skyline i { flex: 1; height: 50%; background: repeating-linear-gradient(0deg, #1b1b38 0 12px, #e8b05245 12px 15px, #1b1b38 15px 22px); box-shadow: inset 6px 0 #0b1430; }
+.sponsor-skyline i:nth-child(2n) { height: 68%; }
+.sponsor-skyline i:nth-child(3n) { height: 92%; }
+.sponsor-skyline i:nth-child(4) { height: 75%; }
+.sponsor-billboard { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); width: min(74%, 250px); padding: 16px 7px; text-align: center; border: 5px solid #fbbf24; outline: 3px solid #3c2442; background: #1a1230; box-shadow: 6px 6px #21112b; z-index: 2; }
+.sponsor-billboard span, .sponsor-billboard strong, .sponsor-billboard small { display: block; font-family: ui-monospace, monospace; color: #fde68a; }
+.sponsor-billboard span { font-weight: 800; font-size: 15px; letter-spacing: .06em; }
+.sponsor-billboard strong { font-size: clamp(26px, 4vw, 42px); line-height: 1.15; }
+.sponsor-billboard small { font-size: 9px; color: #e9d5ff; }
+.sponsor-billboard::after { content: ''; position: absolute; top: 100%; left: calc(50% - 8px); width: 16px; height: 70px; background: #38243e; z-index: -1; }
+.sponsor-stores { position: absolute; bottom: 34px; left: 5%; right: 5%; height: 60px; display: flex; gap: 5px; }
+.sponsor-stores i { flex: 1; background: repeating-linear-gradient(90deg, #201b35 0 10px, #d69d6b 10px 24px, #201b35 24px 30px); border: 8px solid #8f685e; border-top: 13px solid #b99176; }
+.sponsor-stores i:nth-child(2) { border-color: #704d6c; border-top-color: #b27a8a; }
+.sponsor-street { position: absolute; inset: auto 0 0; height: 34px; background: linear-gradient(#beb0a4 0 7px, #383c56 7px 25px, #1a2036 25px); }
+.sponsor-concept figcaption { display: grid; gap: 5px; padding: 15px 18px; }
+.sponsor-concept figcaption span { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: #fde68a; }
+.sponsor-concept figcaption small { font-size: 11px; color: var(--muted); }
+.sponsor-benefits { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid #a855f744; gap: 24px; padding: 27px 0; }
+.sponsor-benefits article { display: flex; align-items: flex-start; gap: 14px; }
+.sponsor-benefits svg { color: var(--gold); flex-shrink: 0; width: 24px; }
+.sponsor-benefits h2 { font-size: 18px; margin-bottom: 8px; }
+.sponsor-benefits p, .sponsor-plan-description, .sponsor-destinations p, .sponsor-faq p, .sponsor-cta p:not(.eyebrow) { color: var(--muted); font-size: 14px; }
+.sponsor-options, .sponsor-faq { padding: 64px 0 0; scroll-margin-top: 24px; }
+.sponsor-pricing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.sponsor-plan { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 28px; border: 1px solid #a855f766; border-radius: 18px; background: linear-gradient(145deg, #271741cc, #0f1429); box-shadow: 0 12px 25px #0003; }
+.sponsor-plan-city, .sponsor-plan-metro { border-color: #f59e0b77; background: radial-gradient(ellipse at 0 0, #92400e38, transparent 70%), #15152c; }
+.sponsor-plan > svg { color: var(--gold); margin-bottom: 20px; }
+.sponsor-plan h3 { font-size: clamp(22px, 2vw, 29px); margin-bottom: 14px; }
+.sponsor-plan-description { min-height: 84px; }
+.sponsor-rate { width: 100%; border-top: 1px solid #a855f744; padding: 21px 0 15px; margin-top: 19px; }
+.sponsor-rate > span { display: block; color: var(--muted); font-size: 12px; }
+.sponsor-rate > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
+.sponsor-rate strong { color: #fcd34d; font-size: clamp(36px, 4vw, 52px); line-height: 1.1; letter-spacing: -.06em; }
+.sponsor-rate div span { color: var(--muted); font-size: 13px; }
+.sponsor-founding { width: 100%; font-size: 12px; color: #e7d5ad; padding: 11px 12px; background: #f59e0b10; border: 1px solid #f59e0b44; border-radius: 8px; line-height: 1.65; }
+.sponsor-founding strong { color: #fde68a; }
+.sponsor-features { display: grid; gap: 14px; padding: 0; margin: 24px 0 27px; list-style: none; font-size: 13px; color: #e3d9ed; }
+.sponsor-features li { display: flex; align-items: flex-start; gap: 9px; line-height: 1.6; }
+.sponsor-features svg { flex-shrink: 0; color: var(--gold); margin-top: 2px; }
+.sponsor-plan .arcade-button { width: 100%; margin-top: auto; }
+.sponsor-destinations { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; padding: 36px; border: 1px solid #a855f766; border-radius: 18px; background: linear-gradient(110deg, #27143bb0, #10142a); }
+.sponsor-destinations h2 { font-size: clamp(26px, 3vw, 39px); margin: 16px 0; }
+.sponsor-destinations p + p { margin-top: 10px; }
+.sponsor-inventory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sponsor-inventory article { border: 1px solid #f59e0b55; background: #0d1026; padding: 18px; border-radius: 12px; }
+.sponsor-inventory article > span { color: #e9d5ff; font: 700 10px/1.5 ui-monospace, monospace; }
+.sponsor-inventory strong { display: block; font-size: 58px; line-height: 1.2; color: var(--gold); }
+.sponsor-inventory small { display: block; color: var(--muted); margin-top: 10px; font-size: 11px; line-height: 1.6; }
+.sponsor-faq details { border-bottom: 1px solid #a855f744; padding: 18px 0; }
+.sponsor-faq summary { cursor: pointer; font-weight: 700; line-height: 1.5; }
+.sponsor-faq summary::marker { color: var(--gold); }
+.sponsor-faq p { max-width: 850px; margin-top: 12px; }
+.sponsor-cta { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 32px; margin-top: 54px; border: 1px solid #f59e0b66; border-radius: 18px; background: linear-gradient(135deg, #92400e30, #3b076450); }
+.sponsor-cta h2 { font-size: clamp(25px, 3vw, 38px); margin: 12px 0; }
+.sponsor-contact-actions { display: grid; justify-items: center; gap: 12px; }
+.sponsor-contact-actions .text-link { overflow-wrap: anywhere; }
+.sponsor-custom-note { color: var(--muted); font-size: 13px; margin-top: 24px; }
+@media (max-width: 950px) {
+  .sponsor-hero { grid-template-columns: 1fr; }
+  .sponsor-concept { max-width: 620px; }
+  .sponsor-pricing { grid-template-columns: 1fr; }
+  .sponsor-plan-description { min-height: 0; }
+  .sponsor-benefits { grid-template-columns: 1fr; }
+  .sponsor-destinations { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .sponsor-page { padding-top: 25px; }
+  .sponsor-hero { padding: 10px 0 30px; }
+  .sponsor-hero h1 { font-size: clamp(30px, 8vw, 40px); }
+  .sponsor-actions .arcade-button { width: 100%; }
+  .sponsor-concept-scene { min-height: 245px; }
+  .sponsor-options, .sponsor-faq { padding-top: 44px; }
+  .sponsor-plan, .sponsor-destinations, .sponsor-cta { padding: 23px; }
+  .sponsor-inventory { grid-template-columns: 1fr; }
+  .sponsor-cta { grid-template-columns: 1fr; }
+  .sponsor-contact-actions .arcade-button { width: 100%; }
+}

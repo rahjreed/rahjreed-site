@@ -34,6 +34,7 @@ This environment needed Node's `--use-system-ca` flag during dependency installa
 | `/tools` | Free Creator Tools directory |
 | `/games/:slug` | Individual game description and availability |
 | `/custom-games` | Custom game options, starting prices, and process |
+| `/advertise` | Informational in-game advertising and exclusive destination sponsorship |
 | `/about` | About R2G2 |
 | `/contact` | Email inquiry section |
 | `/support` | Voluntary Cash App support for the free arcade |

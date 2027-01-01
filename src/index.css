@@ -502,3 +502,14 @@ form .helper-text { margin-top: -4px; }
   .arcade-atmosphere { display: none; }
   .arcade-button, .game-card, .featured-panel, .creator-tool-card, .creator-tool-screen { border: 1px solid ButtonText; }
 }
+
+/* Keep the expanded navigation comfortable with the advertiser page. */
+@media (min-width: 801px) and (max-width: 1150px) {
+  .header-arcade { display: none; }
+  .primary-nav { gap: 15px; }
+  .footer-main nav { flex-wrap: wrap; }
+}
+@media (min-width: 1151px) {
+  .primary-nav { gap: 18px; }
+  .footer-main nav { flex-wrap: wrap; }
+}
