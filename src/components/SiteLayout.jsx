@@ -17,11 +17,12 @@ export default function SiteLayout() {
   const previousPath = useRef(location.pathname);
   useEffect(() => {
     setMenuOpen(false);
-    const game = games.find((entry) => '/games/' + entry.slug === location.pathname);
-    const title = game?.title || titles[location.pathname] || 'Page not found';
+    const pathname = location.pathname.replace(/\/+$/, '') || '/';
+    const game = games.find((entry) => '/games/' + entry.slug === pathname);
+    const title = game?.title || titles[pathname] || 'Page not found';
     document.title = title + ' | R2G2 — Rahj Reed Golden Games';
     const description = document.querySelector('meta[name="description"]');
-    if (description) description.content = location.pathname === '/advertise' ? 'Explore in-game advertising and exclusive city sponsorship opportunities with Kai & Maya and R2G2.' : game?.shortDescription || tagline;
+    if (description) description.content = pathname === '/advertise' ? 'Explore in-game advertising and exclusive city sponsorship opportunities with Kai & Maya and R2G2.' : game?.shortDescription || tagline;
     if (previousPath.current !== location.pathname) {
       window.scrollTo({ top: 0, behavior: 'instant' });
       mainRef.current?.focus({ preventScroll: true });

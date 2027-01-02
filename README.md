@@ -42,7 +42,7 @@ This environment needed Node's `--use-system-ca` flag during dependency installa
 
 React Router uses browser history and clean paths. A staging host must serve `index.html`
 for application routes such as `/games/kingdom-race`, including direct requests and refreshes.
-A targeted Vercel rewrite serves index.html for direct requests to /advertise without altering game routes. Verify the existing host's SPA fallback for other application routes before public release.
+Targeted Vercel rewrites in `vercel.json` serve `index.html` for every non-root React application route, including trailing-slash URLs, without rewriting standalone game files, service workers, or static assets. Add a matching rewrite and run the routing regression tests whenever an application route is added.
 
 ## Source map
 
