@@ -84,3 +84,14 @@
   .sponsor-cta { grid-template-columns: 1fr; }
   .sponsor-contact-actions .arcade-button { width: 100%; }
 }
+
+.sponsor-pricing-exclusive { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sponsor-plan-replica { border-color: #a855f799; }
+.sponsor-plan-interactive { border-color: #f59e0b88; background: radial-gradient(ellipse at 0 0, #92400e38, transparent 70%), #15152c; }
+.sponsor-exclusive { padding-top: 28px; }
+.sponsor-inventory-counts { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+.sponsor-inventory-counts strong { font-size: clamp(30px, 4vw, 52px); }
+.sponsor-inventory-counts p { line-height: 1.4; font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 950px) {
+  .sponsor-pricing-exclusive { grid-template-columns: 1fr; }
+}

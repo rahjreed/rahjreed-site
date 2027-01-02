@@ -1,22 +1,38 @@
 export const sponsorshipEmail = 'hello@callistadigital.com';
 
-export const destinationCaps = { standard: 5, downtownIndianapolis: 10 };
+export const destinationCaps = {
+  standard: { billboards: 5, replicas: 10 },
+  downtownIndianapolis: { billboards: 10, replicas: 20 },
+};
+
+export const advertisingOffers = [
+  {
+    id: 'placement', title: 'Billboard advertising', monthly: 50,
+    description: 'Put your brand on an in-game billboard or sign along a playable route.',
+    features: ['One branded sign or billboard', 'One approved business link', 'Naturally spaced along the route', 'Planned monthly exposure and click reporting'],
+  },
+  {
+    id: 'replica', title: 'Business replica', monthly: 100, setup: 250, setupLabel: 'one-time design fee',
+    description: 'Let players discover a recognizable virtual exterior of your actual business.',
+    features: ['Customized storefront or building exterior', 'Recognizable architecture and approved branding', 'One approved business link', 'Exterior-only placement; no playable interior'],
+  },
+  {
+    id: 'interactive', title: 'Interactive business replica', monthly: 150, setup: 500, setupLabel: 'starting one-time development fee',
+    description: 'Give players a place to step inside and explore your business in the game.',
+    features: ['Customized exterior and agreed playable interior', 'Enter and explore during gameplay', 'Approved branding and business link', 'Additional mechanics or larger interiors quoted separately'],
+  },
+];
 
 export const sponsorshipOffers = [
   {
-    id: 'placement', title: 'Local business placement', monthly: 50,
-    description: 'One branded advertising spot along a playable destination.',
-    features: ['One approved in-world sign or storefront placement', 'One approved business link', 'Shared placement inventory across game entry points', 'Planned monthly exposure and click reporting'],
-  },
-  {
     id: 'city', title: 'Exclusive city sponsor', monthly: 500, foundingMonthly: 350,
-    description: 'Be the only paid in-world advertiser in a smaller destination, such as Muncie or Anderson.',
-    features: ['All rentable placements in the agreed destination', '“Presented by” destination credit', 'Up to 5 naturally spaced advertising placements', 'Proposed 12-month exclusive term'],
+    description: 'Become the presenting sponsor and exclusive billboard advertiser in a smaller playable destination, such as Muncie or Anderson.',
+    features: ['Exclusive designated billboard inventory', '“Presented by” destination credit', 'Up to 5 billboards in a standard destination', 'Proposed 12-month exclusive term'],
   },
   {
     id: 'metro', title: 'Exclusive metro sponsor', monthly: 1000, foundingMonthly: 700,
-    description: 'Take the exclusive paid advertising inventory in a major metropolitan downtown destination, such as Indianapolis or future Chicago and Atlanta destinations.',
-    features: ['All rentable placements in the agreed destination', '“Presented by” destination credit', 'Up to 10 placements in Downtown Indianapolis', 'Proposed 12-month exclusive term'],
+    description: 'Become the presenting sponsor and exclusive billboard advertiser in a major metropolitan downtown destination, such as Downtown Indianapolis.',
+    features: ['Exclusive designated billboard inventory', '“Presented by” destination credit', 'Up to 10 billboards in Downtown Indianapolis', 'Proposed 12-month exclusive term'],
   },
 ];
 

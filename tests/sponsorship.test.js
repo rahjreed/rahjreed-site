@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { destinationCaps, formatMonthly, sponsorshipEmail, sponsorshipInquiry, sponsorshipOffers } from '../src/data/sponsorship.js';
+import { advertisingOffers, destinationCaps, formatMonthly, sponsorshipEmail, sponsorshipInquiry, sponsorshipOffers } from '../src/data/sponsorship.js';
 
-test('proposed sponsorship rates and caps match owner direction', () => {
-  assert.deepEqual(destinationCaps, { standard: 5, downtownIndianapolis: 10 });
-  assert.deepEqual(sponsorshipOffers.map(({ monthly, foundingMonthly }) => [monthly, foundingMonthly]), [[50, undefined], [500, 350], [1000, 700]]);
+test('advertising and sponsorship pricing and separate inventory caps match owner direction', () => {
+  assert.deepEqual(destinationCaps, { standard: { billboards: 5, replicas: 10 }, downtownIndianapolis: { billboards: 10, replicas: 20 } });
+  assert.deepEqual(advertisingOffers.map(({ monthly, setup }) => [monthly, setup]), [[50, undefined], [100, 250], [150, 500]]);
+  assert.deepEqual(sponsorshipOffers.map(({ monthly, foundingMonthly }) => [monthly, foundingMonthly]), [[500, 350], [1000, 700]]);
+  assert.ok(sponsorshipOffers.every(offer => offer.features.includes('Exclusive designated billboard inventory')));
   assert.equal(formatMonthly(1000), '$1,000');
 });
 
-test('sponsorship inquiries use approved destination and carry the chosen tier', () => {
-  for (const offer of sponsorshipOffers) {
+test('sponsorship inquiries use approved destination and carry every chosen tier', () => {
+  for (const offer of [...advertisingOffers, ...sponsorshipOffers]) {
     const url = new URL(sponsorshipInquiry(offer));
     assert.equal(url.protocol, 'mailto:');
     assert.equal(url.pathname, sponsorshipEmail);
