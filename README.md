@@ -34,6 +34,7 @@ This environment needed Node's `--use-system-ca` flag during dependency installa
 | `/tools` | Free Creator Tools directory |
 | `/games/:slug` | Individual game description and availability |
 | `/custom-games` | Custom game options, starting prices, and process |
+| `/advertise` | Informational in-game advertising and exclusive destination sponsorship |
 | `/about` | About R2G2 |
 | `/contact` | Email inquiry section |
 | `/support` | Voluntary Cash App support for the free arcade |
@@ -41,7 +42,7 @@ This environment needed Node's `--use-system-ca` flag during dependency installa
 
 React Router uses browser history and clean paths. A staging host must serve `index.html`
 for application routes such as `/games/kingdom-race`, including direct requests and refreshes.
-No hosting rewrites were added. Verify the existing host's SPA fallback before public release.
+A targeted Vercel rewrite serves index.html for direct requests to /advertise without altering game routes. Verify the existing host's SPA fallback for other application routes before public release.
 
 ## Source map
 
